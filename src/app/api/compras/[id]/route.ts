@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
 import Purchase from '@/models/Purchase'
 import Product from '@/models/Product'
+import { liberarCodigoDeInactivos } from '@/lib/codigos'
 import { esAdmin } from '@/lib/permisos'
 
 export async function GET(
@@ -82,6 +83,7 @@ export async function PUT(
       // Paso 2: recién ahora, todo validado, se crea/actualiza de verdad
       for (const item of compra.items) {
         if (item.nuevo || !item.producto) {
+          await liberarCodigoDeInactivos(item.codigo)
           const nuevoProducto = await Product.create({
             codigo: item.codigo || '',
             nombre: item.nombre,

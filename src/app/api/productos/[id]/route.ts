@@ -3,6 +3,7 @@ import connectDB from '@/lib/db/mongoose'
 import Product from '@/models/Product'
 import { calcularMargen } from '@/lib/utils'
 import { esAdmin } from '@/lib/permisos'
+import { liberarCodigoDeInactivos } from '@/lib/codigos'
 
 export async function GET(
   _req: NextRequest,
@@ -44,6 +45,10 @@ export async function PUT(
         Number(body.precioCosto),
         Number(body.precioVenta)
       )
+    }
+
+    if (typeof body.codigo === 'string') {
+      await liberarCodigoDeInactivos(body.codigo, id)
     }
 
     const producto = await Product.findByIdAndUpdate(

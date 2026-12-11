@@ -3,6 +3,7 @@ import connectDB from '@/lib/db/mongoose'
 import Product from '@/models/Product'
 import { calcularMargen } from '@/lib/utils'
 import { esAdmin } from '@/lib/permisos'
+import { liberarCodigoDeInactivos } from '@/lib/codigos'
 import '@/models/Category'
 import '@/models/Supplier'
 
@@ -83,6 +84,9 @@ export async function POST(req: NextRequest) {
       margen,
       proveedor: body.proveedor || null,
     }
+
+    // Si el código quedó tomado por un producto borrado (inactivo), se libera
+    await liberarCodigoDeInactivos(body.codigo)
 
     const producto = await Product.create(productoData)
 
