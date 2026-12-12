@@ -43,6 +43,8 @@ interface CajaData {
   estado: string
   efectivoEsperado: number
   efectivoVentas: number
+  egresos?: { monto: number; motivo: string; usuario: string; hora: string }[]
+  egresosTotal?: number
   otrosVentas: number
   otrosDetalle: Record<string, number>
 }
@@ -58,6 +60,10 @@ export default function CajaCard() {
   const [contado, setContado] = useState('')
   const [retiro, setRetiro] = useState('')
   const [nota, setNota] = useState('')
+  const [mostrarEgreso, setMostrarEgreso] = useState(false)
+  const [egresoMonto, setEgresoMonto] = useState('')
+  const [egresoMotivo, setEgresoMotivo] = useState('')
+  const [guardandoEgreso, setGuardandoEgreso] = useState(false)
   const [despedida, setDespedida] = useState<'apertura' | 'siesta' | 'noche' | null>(null)
 
   useEffect(() => {
@@ -109,6 +115,36 @@ export default function CajaCard() {
     setRetiro('')
     setNota('')
     setMostrarCierre(true)
+  }
+
+  async function registrarEgreso() {
+    if (!caja) return
+    const monto = Number(egresoMonto)
+    if (!Number.isFinite(monto) || monto <= 0) {
+      toast.error('Ingresá un monto válido')
+      return
+    }
+    if (!egresoMotivo.trim()) {
+      toast.error('Escribí el motivo')
+      return
+    }
+    setGuardandoEgreso(true)
+    const res = await fetch('/api/caja/' + caja._id + '/egresos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ monto, motivo: egresoMotivo }),
+    })
+    const json = await res.json()
+    if (json.ok) {
+      toast.success('Salida de caja registrada')
+      setEgresoMonto('')
+      setEgresoMotivo('')
+      setMostrarEgreso(false)
+      fetchCaja()
+    } else {
+      toast.error(json.error || 'Error al registrar la salida')
+    }
+    setGuardandoEgreso(false)
   }
 
   async function cerrarCaja() {
@@ -259,6 +295,21 @@ export default function CajaCard() {
             <p className="text-xs text-slate-400">Ventas efectivo hoy</p>
             <p className="text-base font-bold text-blue-500">{formatPeso(caja.efectivoVentas)}</p>
           </div>
+          {(caja.egresosTotal ?? 0) > 0 && (
+            <div className="col-span-2">
+              <p className="text-xs text-slate-400">Salidas de caja</p>
+              <p className="text-base font-bold text-red-500">− {formatPeso(caja.egresosTotal ?? 0)}</p>
+              <ul className="mt-1 space-y-0.5">
+                {(caja.egresos ?? []).map(function (e, i) {
+                  return (
+                    <li key={i} className="text-xs text-slate-500">
+                      {formatPeso(e.monto)} · {e.motivo}{e.usuario ? ' (' + e.usuario + ')' : ''}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
           <div>
             <p className="text-xs text-slate-400">Efectivo esperado en caja</p>
             <p className="text-lg font-bold text-emerald-600">{formatPeso(caja.efectivoEsperado)}</p>
@@ -268,6 +319,56 @@ export default function CajaCard() {
             <p className="text-lg font-bold text-blue-500">{formatPeso(caja.otrosVentas)}</p>
           </div>
         </div>
+
+        {!mostrarCierre && (
+          mostrarEgreso ? (
+            <div className="mb-3 space-y-2 bg-slate-50 rounded-2xl p-3">
+              <p className="text-xs text-slate-500">
+                Plata que sacás de la caja (no se cuenta como gasto del negocio).
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={egresoMonto}
+                  placeholder="Monto"
+                  onChange={function (e) { setEgresoMonto(e.target.value) }}
+                  className="col-span-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                />
+                <input
+                  type="text"
+                  value={egresoMotivo}
+                  placeholder="Motivo (ej: flete)"
+                  onChange={function (e) { setEgresoMotivo(e.target.value) }}
+                  className="col-span-2 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={function () { setMostrarEgreso(false) }}
+                  className="flex-1 border border-slate-200 text-blue-500 py-2 rounded-xl text-sm cursor-pointer transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={registrarEgreso}
+                  disabled={guardandoEgreso}
+                  className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  {guardandoEgreso ? 'Guardando...' : 'Registrar salida'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={function () { setMostrarEgreso(true) }}
+              className="mb-2 w-full border border-slate-200 text-slate-500 hover:bg-slate-50 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors"
+            >
+              Sacar plata de la caja
+            </button>
+          )
+        )}
 
         {!mostrarCierre ? (
           <button

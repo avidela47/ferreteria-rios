@@ -4,6 +4,10 @@ import CashRegister from '@/models/CashRegister'
 import Sale from '@/models/Sale'
 import { auth } from '@/lib/auth'
 
+function sumarEgresos(egresos: { monto: number }[] | undefined) {
+  return (egresos ?? []).reduce(function (acc, e) { return acc + e.monto }, 0)
+}
+
 function fechaHoyArgentina() {
   const ahora = new Date()
   const offsetArgentina = 3 * 60 * 60 * 1000
@@ -54,6 +58,7 @@ export async function GET() {
     ])
 
     const efectivoVentas = ventasEfectivo[0]?.total ?? 0
+    const egresosTotal = sumarEgresos(caja.egresos)
     const otrosVentas = ventasOtros.reduce(function (acc, v) { return acc + v.total }, 0)
     const otrosDetalle: Record<string, number> = {}
     ventasOtros.forEach(function (v) { otrosDetalle[v._id] = v.total })
@@ -68,8 +73,10 @@ export async function GET() {
         usuarioApertura: caja.usuarioApertura,
         horaApertura: caja.horaApertura,
         estado: caja.estado,
-        efectivoEsperado: caja.montoInicial + efectivoVentas,
+        efectivoEsperado: caja.montoInicial + efectivoVentas - egresosTotal,
         efectivoVentas,
+        egresos: caja.egresos ?? [],
+        egresosTotal,
         otrosVentas,
         otrosDetalle,
       },
