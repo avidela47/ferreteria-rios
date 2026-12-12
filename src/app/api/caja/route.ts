@@ -24,7 +24,10 @@ export async function GET() {
     await connectDB()
 
     const fechaHoy = fechaHoyArgentina()
-    const caja = await CashRegister.findOne({ fecha: fechaHoy, estado: 'abierta' })
+    // Busca CUALQUIER caja abierta (no solo la de hoy). Si una caja quedó abierta
+    // de un día anterior, se muestra para poder cerrarla con su arqueo; si no,
+    // quedaba huérfana y la sugerencia de apertura salía de un cierre viejo.
+    const caja = await CashRegister.findOne({ estado: 'abierta' }).sort({ horaApertura: -1 })
 
     if (!caja) {
       // Sugerencia para abrir: lo que quedó en la última caja cerrada con arqueo
@@ -60,6 +63,7 @@ export async function GET() {
       data: {
         _id: caja._id,
         fecha: caja.fecha,
+        deOtroDia: caja.fecha !== fechaHoy,
         montoInicial: caja.montoInicial,
         usuarioApertura: caja.usuarioApertura,
         horaApertura: caja.horaApertura,
@@ -89,12 +93,15 @@ export async function POST(req: NextRequest) {
 
     const fechaHoy = fechaHoyArgentina()
 
-    // Antes bloqueaba si existía CUALQUIER caja abierta sin importar la fecha.
-    // Eso hacía que una caja vieja mal cerrada frenara la apertura para siempre.
-    // Ahora solo bloquea si la caja abierta es la de HOY (mismo criterio que el GET).
-    const existente = await CashRegister.findOne({ fecha: fechaHoy, estado: 'abierta' })
+    // Bloquea si hay CUALQUIER caja abierta. Ya no queda trabada para siempre
+    // porque el GET ahora muestra también las cajas abiertas de días anteriores,
+    // así que se pueden cerrar desde el dashboard.
+    const existente = await CashRegister.findOne({ estado: 'abierta' })
     if (existente) {
-      return NextResponse.json({ ok: false, error: 'Ya hay una caja abierta hoy. Cerrala antes de abrir otra.' }, { status: 400 })
+      const msg = existente.fecha === fechaHoy
+        ? 'Ya hay una caja abierta hoy. Cerrala antes de abrir otra.'
+        : 'Quedó abierta la caja del ' + existente.fecha + '. Cerrala antes de abrir otra.'
+      return NextResponse.json({ ok: false, error: msg }, { status: 400 })
     }
 
     const caja = await CashRegister.create({

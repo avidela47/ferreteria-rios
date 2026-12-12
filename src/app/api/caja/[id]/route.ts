@@ -4,13 +4,6 @@ import CashRegister from '@/models/CashRegister'
 import Sale from '@/models/Sale'
 import { auth } from '@/lib/auth'
 
-function inicioFinDeFecha(fecha: string) {
-  const [y, m, d] = fecha.split('-').map(Number)
-  const inicio = new Date(Date.UTC(y, m - 1, d, 3, 0, 0))
-  const fin = new Date(inicio.getTime() + 24 * 60 * 60 * 1000)
-  return { inicio, fin }
-}
-
 function redondear(n: number) {
   return Math.round(n * 100) / 100
 }
@@ -69,7 +62,11 @@ export async function PUT(
       arqueo.efectivoQueda = redondear(contado - retiro)
     }
 
-    const { inicio, fin } = inicioFinDeFecha(caja.fecha)
+    // Totales de ESTA apertura (desde horaApertura hasta ahora), no del día entero.
+    // Antes sumaba todo el día: con dos cajas en el día (mañana y tarde) la de la
+    // tarde guardaba también las ventas de la mañana.
+    const inicio = caja.horaApertura
+    const fin = new Date()
 
     const ventasEfectivo = await Sale.aggregate([
       { $match: { estado: 'completada', formaPago: 'efectivo', createdAt: { $gte: inicio, $lt: fin } } },
@@ -96,7 +93,7 @@ export async function PUT(
         horaCierre: new Date(),
         nota: body.nota ?? '',
       },
-      { new: true }
+      { returnDocument: 'after' }
     )
 
     return NextResponse.json({ ok: true, data: cajaActualizada, mensaje: 'Caja cerrada correctamente' })

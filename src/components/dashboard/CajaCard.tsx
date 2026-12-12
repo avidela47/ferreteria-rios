@@ -35,6 +35,8 @@ function reproducir(v: HTMLVideoElement | null) {
 
 interface CajaData {
   _id: string
+  fecha: string
+  deOtroDia?: boolean
   montoInicial: number
   usuarioApertura: string
   horaApertura: string
@@ -241,6 +243,12 @@ export default function CajaCard() {
           </div>
           <span className="text-xs text-slate-400">Inició: {caja.usuarioApertura}</span>
         </div>
+
+        {caja.deOtroDia && (
+          <p className="mb-3 text-xs font-semibold text-red-600 bg-red-50 rounded-xl px-3 py-2">
+            Esta caja quedó abierta desde el {caja.fecha}. Cerrala con el efectivo real antes de abrir la de hoy.
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
