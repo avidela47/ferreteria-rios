@@ -3,6 +3,7 @@ import connectDB from '@/lib/db/mongoose'
 import CashRegister from '@/models/CashRegister'
 import Sale from '@/models/Sale'
 import { auth } from '@/lib/auth'
+import { totalGastosDeCaja } from '@/lib/caja'
 
 function redondear(n: number) {
   return Math.round(n * 100) / 100
@@ -30,6 +31,8 @@ export async function PUT(
       return NextResponse.json({ ok: false, error: 'Esta caja ya está cerrada' }, { status: 400 })
     }
 
+    const gastosCaja = await totalGastosDeCaja(caja._id)
+
     // Arqueo (opcional): efectivo contado y retiro. Se valida antes de escribir nada.
     const arqueo: Record<string, number> = {}
     const hayArqueo = body.efectivoContado !== undefined && body.efectivoContado !== null
@@ -53,7 +56,7 @@ export async function PUT(
         { $match: { estado: 'completada', formaPago: 'efectivo', createdAt: { $gte: caja.horaApertura } } },
         { $group: { _id: null, total: { $sum: '$total' } } },
       ])
-      const esperado = caja.montoInicial + (ventasDesdeApertura[0]?.total ?? 0)
+      const esperado = caja.montoInicial + (ventasDesdeApertura[0]?.total ?? 0) - gastosCaja
 
       arqueo.efectivoEsperado = redondear(esperado)
       arqueo.efectivoContado = redondear(contado)
@@ -86,7 +89,8 @@ export async function PUT(
         estado: 'cerrada',
         efectivoVentas,
         otrosVentas,
-        efectivoFinal: caja.montoInicial + efectivoVentas,
+        gastosCaja,
+        efectivoFinal: caja.montoInicial + efectivoVentas - gastosCaja,
         otrosFinal: otrosVentas,
         ...arqueo,
         usuarioCierre: session.user?.nombre ?? '',

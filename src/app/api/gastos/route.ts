@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
 import Expense from '@/models/Expense'
+import CashRegister from '@/models/CashRegister'
 import { esAdmin } from '@/lib/permisos'
 
 export async function GET(req: NextRequest) {
@@ -67,7 +68,21 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const gasto = await Expense.create(body)
+    const { pagadoDeCaja, ...datos } = body
+    delete datos.caja // la caja la fija el servidor, nunca el cliente
+    let caja = null
+    if (pagadoDeCaja) {
+      const abierta = await CashRegister.findOne({ estado: 'abierta' }).sort({ horaApertura: -1 })
+      if (!abierta) {
+        return NextResponse.json(
+          { ok: false, error: 'No hay caja abierta. Abrí la caja o destildá "Pagado con plata de la caja".' },
+          { status: 400 }
+        )
+      }
+      caja = abierta._id
+    }
+
+    const gasto = await Expense.create({ ...datos, caja })
 
     return NextResponse.json(
       { ok: true, data: gasto, mensaje: 'Gasto registrado correctamente' },

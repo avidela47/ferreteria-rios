@@ -9,6 +9,7 @@ export interface ICashRegisterDocument extends Document {
   efectivoVentas: number
   otrosVentas: number
   efectivoFinal: number
+  gastosCaja: number
   otrosFinal: number
   efectivoEsperado: number | null
   efectivoContado: number | null
@@ -32,6 +33,7 @@ const CashRegisterSchema = new Schema<ICashRegisterDocument>(
     efectivoVentas: { type: Number, default: 0 },
     otrosVentas: { type: Number, default: 0 },
     efectivoFinal: { type: Number, default: 0 },
+    gastosCaja: { type: Number, default: 0 },
     otrosFinal: { type: Number, default: 0 },
     efectivoEsperado: { type: Number, default: null },
     efectivoContado: { type: Number, default: null },

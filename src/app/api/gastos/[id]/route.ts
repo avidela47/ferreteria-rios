@@ -39,6 +39,9 @@ export async function PUT(
     await connectDB()
     const { id } = await params
     const body = await req.json()
+    // La caja de la que salió la plata se fija al crear el gasto; no se cambia al editar
+    delete body.caja
+    delete body.pagadoDeCaja
 
     const gasto = await Expense.findByIdAndUpdate(
       id,

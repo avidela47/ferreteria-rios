@@ -9,6 +9,7 @@ export interface IExpenseDocument extends Document {
   comprobante: string
   recurrente: boolean
   activo: boolean
+  caja: mongoose.Types.ObjectId | null
   createdAt: Date
   updatedAt: Date
 }
@@ -26,6 +27,8 @@ const ExpenseSchema = new Schema<IExpenseDocument>(
     comprobante: { type: String, default: '' },
     recurrente: { type: Boolean, default: false },
     activo: { type: Boolean, default: true },
+    // Caja de la que salió la plata (null = no se pagó con efectivo de la caja)
+    caja: { type: Schema.Types.ObjectId, ref: 'CashRegister', default: null },
   },
   { timestamps: true }
 )

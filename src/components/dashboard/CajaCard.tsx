@@ -43,6 +43,7 @@ interface CajaData {
   estado: string
   efectivoEsperado: number
   efectivoVentas: number
+  gastosCaja?: number
   otrosVentas: number
   otrosDetalle: Record<string, number>
 }
@@ -259,6 +260,12 @@ export default function CajaCard() {
             <p className="text-xs text-slate-400">Ventas efectivo hoy</p>
             <p className="text-base font-bold text-blue-500">{formatPeso(caja.efectivoVentas)}</p>
           </div>
+          {(caja.gastosCaja ?? 0) > 0 && (
+            <div className="col-span-2">
+              <p className="text-xs text-slate-400">Gastos pagados con plata de la caja</p>
+              <p className="text-base font-bold text-red-500">− {formatPeso(caja.gastosCaja ?? 0)}</p>
+            </div>
+          )}
           <div>
             <p className="text-xs text-slate-400">Efectivo esperado en caja</p>
             <p className="text-lg font-bold text-emerald-600">{formatPeso(caja.efectivoEsperado)}</p>

@@ -123,6 +123,7 @@ export interface IExpense {
   comprobante: string
   recurrente: boolean
   activo: boolean
+  caja?: string | null
   createdAt: Date
   updatedAt: Date
 }

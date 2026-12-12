@@ -26,6 +26,7 @@ export default function GastoForm({ gasto, onGuardado, onCerrar }: Props) {
       : new Date().toISOString().split('T')[0],
     comprobante: gasto?.comprobante ?? '',
     recurrente: gasto?.recurrente ?? false,
+    pagadoDeCaja: false,
   })
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -152,6 +153,24 @@ export default function GastoForm({ gasto, onGuardado, onCerrar }: Props) {
               Gasto recurrente (mensual)
             </label>
           </div>
+
+          {!gasto ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                name="pagadoDeCaja"
+                id="pagadoDeCaja"
+                checked={form.pagadoDeCaja}
+                onChange={handleChange}
+                className="w-4 h-4 accent-orange-500"
+              />
+              <label htmlFor="pagadoDeCaja" className="text-sm text-slate-700">
+                Pagado con plata de la caja (se descuenta del efectivo esperado)
+              </label>
+            </div>
+          ) : gasto.caja ? (
+            <p className="text-xs text-slate-500">Este gasto se pagó con plata de la caja.</p>
+          ) : null}
 
           <div className="flex gap-3 pt-2">
             <button
