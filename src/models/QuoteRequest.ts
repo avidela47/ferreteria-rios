@@ -12,6 +12,9 @@ export interface IQuoteRequestDocument extends Document {
   proveedor: mongoose.Types.ObjectId
   items: IQuoteItem[]
   nota: string
+  estado: 'pendiente' | 'aprobado'
+  compra?: mongoose.Types.ObjectId | null
+  aprobadoAt?: Date | null
   createdAt: Date
   updatedAt: Date
 }
@@ -32,6 +35,9 @@ const QuoteRequestSchema = new Schema<IQuoteRequestDocument>(
     proveedor: { type: Schema.Types.ObjectId, ref: 'Supplier', required: true },
     items: { type: [QuoteItemSchema], default: [] },
     nota: { type: String, default: '' },
+    estado: { type: String, enum: ['pendiente', 'aprobado'], default: 'pendiente' },
+    compra: { type: Schema.Types.ObjectId, ref: 'Purchase', default: null },
+    aprobadoAt: { type: Date, default: null },
   },
   { timestamps: true }
 )
