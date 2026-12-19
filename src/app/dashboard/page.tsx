@@ -10,6 +10,7 @@ import BajasStockCard from '@/components/dashboard/BajasStockCard'
 import CajaCard from '@/components/dashboard/CajaCard'
 import VentasChart from '@/components/dashboard/VentasChart'
 import CategoriasChart from '@/components/dashboard/CategoriasChart'
+import PuntoEquilibrioCard from '@/components/dashboard/PuntoEquilibrioCard'
 
 async function getDashboard(session: { user: { id: string } }): Promise<IDashboard | null> {
   try {
@@ -78,29 +79,13 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {data?.puntoEquilibrio != null && (
-          <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-blue-500">Punto de equilibrio del mes</h3>
-              <span className="text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full font-medium">
-                Margen bruto promedio: {((data?.margenBrutoPromedio ?? 0) * 100).toFixed(1)}%
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-blue-500">{formatPeso(data.puntoEquilibrio)}</p>
-            <p className="text-xs text-slate-500 mt-1">
-              Necesitás facturar esto para cubrir tus gastos fijos ({formatPeso(data?.gastosRecurrentesMes ?? 0)}) este mes
-            </p>
-            <div className="mt-3 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${(data?.ventasMes ?? 0) >= data.puntoEquilibrio ? 'bg-emerald-500' : 'bg-orange-500'}`}
-                style={{ width: `${Math.min(100, ((data?.ventasMes ?? 0) / data.puntoEquilibrio) * 100)}%` }}
-              />
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              {(data?.ventasMes ?? 0) >= data.puntoEquilibrio
-                ? '✓ Ya superaste el punto de equilibrio este mes'
-                : `Facturaste ${formatPeso(data?.ventasMes ?? 0)} de ${formatPeso(data.puntoEquilibrio)} necesarios`}
-            </p>
-          </div>
+          <PuntoEquilibrioCard
+            puntoEquilibrio={data.puntoEquilibrio}
+            ventasMes={data?.ventasMes ?? 0}
+            gananciaMes={data?.gananciaMes ?? 0}
+            gastosFijos={data?.gastosRecurrentesMes ?? 0}
+            margenBrutoPromedio={data?.margenBrutoPromedio ?? 0}
+          />
         )}
         <CajaCard />
       </div>
