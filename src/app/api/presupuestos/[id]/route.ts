@@ -43,6 +43,14 @@ export async function PUT(
     const { id } = await params
     const body = await req.json()
 
+    const actual = await QuoteRequest.findById(id).select('estado')
+    if (actual && actual.estado === 'aprobado') {
+      return NextResponse.json(
+        { ok: false, error: 'El pedido ya fue aprobado y generó una compra. Editá la compra.' },
+        { status: 400 }
+      )
+    }
+
     const presupuesto = await QuoteRequest.findByIdAndUpdate(
       id,
       { $set: { items: body.items, nota: body.nota } },

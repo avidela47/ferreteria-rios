@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
 import { Toaster } from 'sonner'
-import { Plus, Trash2, FileText, Eye, Printer } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Plus, Trash2, FileText, Eye, Printer, CheckCircle } from 'lucide-react'
 
 interface Proveedor {
   _id: string
@@ -18,6 +20,7 @@ interface Producto {
   _id: string
   codigo?: string
   nombre: string
+  precioCosto?: number
 }
 
 interface ItemPedido {
@@ -33,12 +36,15 @@ interface PedidoGuardado {
   proveedor: Proveedor
   items: ItemPedido[]
   nota: string
+  estado?: 'pendiente' | 'aprobado'
+  compra?: string | null
   createdAt: string
 }
 
 export default function PresupuestosPage() {
   const { data: session } = useSession()
   const esAdmin = session?.user?.rol === 'admin'
+  const router = useRouter()
 
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
   const [productos, setProductos] = useState<Producto[]>([])
@@ -59,6 +65,10 @@ export default function PresupuestosPage() {
   const [nuevoCodigoEdit, setNuevoCodigoEdit] = useState('')
   const [nuevaDescripcionEdit, setNuevaDescripcionEdit] = useState('')
   const [nuevaCantidadEdit, setNuevaCantidadEdit] = useState(1)
+
+  const [pedidoAprobar, setPedidoAprobar] = useState<PedidoGuardado | null>(null)
+  const [preciosAprobar, setPreciosAprobar] = useState<number[]>([])
+  const [aprobando, setAprobando] = useState(false)
 
   useEffect(() => {
     if (!esAdmin) return
@@ -277,6 +287,49 @@ export default function PresupuestosPage() {
     setLoading(false)
   }
 
+  function abrirAprobacion(p: PedidoGuardado) {
+    setPedidoAprobar(p)
+    setPreciosAprobar(p.items.map(function (item) {
+      if (item.nuevo || !item.codigo) return 0
+      const prod = productos.find(function (x) { return x.codigo === item.codigo })
+      return prod && prod.precioCosto ? prod.precioCosto : 0
+    }))
+  }
+
+  function cambiarPrecioAprobar(index: number, valor: number) {
+    setPreciosAprobar(function (prev) {
+      const copia = prev.slice()
+      copia[index] = valor
+      return copia
+    })
+  }
+
+  async function confirmarAprobacion() {
+    if (!pedidoAprobar) return
+    setAprobando(true)
+    const res = await fetch('/api/presupuestos/' + pedidoAprobar._id + '/aprobar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ precios: preciosAprobar }),
+    })
+    const json = await res.json()
+    setAprobando(false)
+    if (json.ok) {
+      toast.success(json.mensaje || 'Presupuesto aprobado')
+      setPedidoAprobar(null)
+      router.push('/dashboard/compras/' + json.data.compra)
+    } else {
+      toast.error(json.error || 'Error al aprobar')
+      setRefresh(function (r) { return r + 1 })
+    }
+  }
+
+  const totalAprobar = pedidoAprobar
+    ? pedidoAprobar.items.reduce(function (acc, item, i) {
+        return acc + item.cantidad * (preciosAprobar[i] || 0)
+      }, 0)
+    : 0
+
   if (!esAdmin) {
     return (
       <div className="p-6">
@@ -466,6 +519,7 @@ export default function PresupuestosPage() {
                 <th className="px-4 py-3 font-medium">Proveedor</th>
                 <th className="px-4 py-3 font-medium text-center">Items</th>
                 <th className="px-4 py-3 font-medium">Fecha</th>
+                <th className="px-4 py-3 font-medium text-center">Estado</th>
                 <th className="px-4 py-3 font-medium text-center">Acciones</th>
               </tr>
             </thead>
@@ -479,8 +533,31 @@ export default function PresupuestosPage() {
                     <td className="px-4 py-3 text-slate-400 text-xs">
                       {new Date(p.createdAt).toLocaleDateString('es-AR')}
                     </td>
+                    <td className="px-4 py-3 text-center">
+                      {p.estado === 'aprobado' ? (
+                        p.compra ? (
+                          <Link href={'/dashboard/compras/' + p.compra} className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full hover:underline">
+                            Aprobado · ver compra
+                          </Link>
+                        ) : (
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Aprobado</span>
+                        )
+                      ) : (
+                        <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Pendiente</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-3">
+                        {p.estado !== 'aprobado' && (
+                          <button
+                            onClick={function () { abrirAprobacion(p) }}
+                            className="text-slate-400 hover:text-green-600 cursor-pointer transition-colors"
+                            title="Aprobar y crear compra"
+                          >
+                            <CheckCircle size={15} />
+                          </button>
+                        )}
+                        {p.estado !== 'aprobado' && (
                         <button
                           onClick={function () { abrirEdicion(p) }}
                           className="text-slate-400 hover:text-blue-500 cursor-pointer transition-colors"
@@ -488,6 +565,7 @@ export default function PresupuestosPage() {
                         >
                           <Eye size={15} />
                         </button>
+                        )}
                         <a
                           href={'/imprimir-presupuesto?id=' + p._id}
                           target="_blank"
@@ -664,6 +742,86 @@ export default function PresupuestosPage() {
                   className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
                 >
                   {loading ? 'Guardando...' : 'Guardar cambios'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pedidoAprobar && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b sticky top-0 bg-white z-10">
+              <h2 className="font-bold text-green-600">
+                Aprobar pedido #{pedidoAprobar.numero} - {pedidoAprobar.proveedor ? pedidoAprobar.proveedor.nombre : ''}
+              </h2>
+              <button onClick={function () { setPedidoAprobar(null) }} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                X
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-slate-500">
+                Cargá el precio de costo que pasó el proveedor. Se crea una orden de compra en borrador; el stock se suma cuando la marques como recibida.
+              </p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-slate-400 border-b border-slate-100">
+                    <th className="py-2 font-medium">Descripción</th>
+                    <th className="py-2 font-medium text-center">Cant.</th>
+                    <th className="py-2 font-medium text-right">Precio costo</th>
+                    <th className="py-2 font-medium text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pedidoAprobar.items.map(function (item, i) {
+                    return (
+                      <tr key={i} className="border-b border-slate-50">
+                        <td className="py-2 text-slate-700">
+                          {item.codigo && <span className="text-slate-400 text-xs mr-2">#{item.codigo}</span>}
+                          {item.descripcion}
+                          {item.nuevo && (
+                            <span className="ml-2 text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full border border-blue-200">
+                              nuevo
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 text-center text-slate-600">{item.cantidad}</td>
+                        <td className="py-2 text-right">
+                          <input
+                            type="number"
+                            value={preciosAprobar[i] ?? 0}
+                            onChange={function (e) { cambiarPrecioAprobar(i, Number(e.target.value)) }}
+                            min={0}
+                            step="0.01"
+                            className="w-28 border border-slate-200 rounded-xl px-2 py-1 text-sm text-right"
+                          />
+                        </td>
+                        <td className="py-2 text-right text-slate-600">
+                          ${(item.cantidad * (preciosAprobar[i] || 0)).toLocaleString('es-AR')}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <div className="text-right font-semibold text-slate-700">
+                Total: ${totalAprobar.toLocaleString('es-AR')}
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={function () { setPedidoAprobar(null) }}
+                  className="flex-1 border border-slate-200 text-slate-600 py-2 rounded-xl text-sm hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarAprobacion}
+                  disabled={aprobando}
+                  className="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
+                >
+                  {aprobando ? 'Creando compra...' : 'Aprobar y crear compra'}
                 </button>
               </div>
             </div>
