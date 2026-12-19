@@ -48,6 +48,14 @@ export async function GET() {
     // el mes anterior termina justo donde arranca el actual (exclusivo)
     const finMesAnterior = inicioMes
 
+    // Para las tendencias (flechitas de Ventas y Gastos del mes) se compara contra
+    // los mismos días del mes anterior: del 1 hasta el mismo momento transcurrido.
+    // Si no, a mitad de mes siempre daba "abajo" por comparar contra un mes completo.
+    const transcurridoMes = ahora.getTime() - inicioMes.getTime()
+    const corteMesAnterior = new Date(
+      Math.min(inicioMesAnterior.getTime() + transcurridoMes, finMesAnterior.getTime())
+    )
+
     const finMesActual = new Date(Date.UTC(
       ahoraArg.getUTCFullYear(),
       ahoraArg.getUTCMonth() + 1,
@@ -74,7 +82,7 @@ export async function GET() {
       {
         $match: {
           estado: 'completada',
-          createdAt: { $gte: inicioMesAnterior, $lt: finMesAnterior },
+          createdAt: { $gte: inicioMesAnterior, $lt: corteMesAnterior },
         },
       },
       { $group: { _id: null, total: { $sum: '$total' }, ganancia: { $sum: '$ganancia' } } },
@@ -99,7 +107,7 @@ export async function GET() {
       {
         $match: {
           activo: true,
-          fecha: { $gte: inicioMesAnterior, $lt: finMesAnterior },
+          fecha: { $gte: inicioMesAnterior, $lt: corteMesAnterior },
         },
       },
       { $group: { _id: null, total: { $sum: '$monto' } } },
