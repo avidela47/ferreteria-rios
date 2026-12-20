@@ -62,7 +62,7 @@ export default function ImprimirVentaPage() {
 
   return (
     <div className="ticket-pagina">
-      <div className="ticket-acciones print:hidden">
+      <div className="ticket-acciones">
         <button
           onClick={function () { window.print() }}
           className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium"
@@ -155,7 +155,7 @@ export default function ImprimirVentaPage() {
         }
         .ticket-logo {
           display: block;
-          width: 62%;
+          width: 50%;
           height: auto;
           margin: 0 auto 10px;
           filter: grayscale(1) contrast(1.1);
@@ -236,6 +236,9 @@ export default function ImprimirVentaPage() {
             padding: 0;
             background: #fff;
           }
+          .ticket-acciones {
+            display: none;
+          }
           .ticket-pagina {
             min-height: 0;
             padding: 0;
@@ -245,6 +248,9 @@ export default function ImprimirVentaPage() {
             box-shadow: none;
             margin: 0 auto;
             border: 1px dashed #999;
+          }
+          .ticket-item,
+          .ticket-total {
             break-inside: avoid;
           }
         }
