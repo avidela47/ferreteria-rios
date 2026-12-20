@@ -6,6 +6,9 @@ import { toast } from 'sonner'
 import { Toaster } from 'sonner'
 import { formatPeso, formatFechaHora } from '@/lib/utils'
 import { Trash2 } from 'lucide-react'
+import { TipoPeriodo, fechaInicialSemana, rangoPeriodo } from '@/lib/periodos'
+import SelectorPeriodo from '@/components/reportes/SelectorPeriodo'
+import EncabezadoImpresion from '@/components/reportes/EncabezadoImpresion'
 
 interface Producto {
   _id: string
@@ -25,6 +28,7 @@ interface Baja {
   precioCosto: number
   motivo: string
   nota: string
+  usuario?: string
   createdAt: string
 }
 
@@ -55,6 +59,9 @@ export default function BajasStockPage() {
   const [nota, setNota] = useState('')
   const [loading, setLoading] = useState(false)
   const [refresh, setRefresh] = useState(0)
+  // La semana va de sabado a viernes (el sabado se hace el control)
+  const [tipoPeriodo, setTipoPeriodo] = useState<TipoPeriodo>('semana')
+  const [fechaPeriodo, setFechaPeriodo] = useState(fechaInicialSemana())
 
   useEffect(() => {
     if (!esAdmin) return
@@ -69,12 +76,12 @@ export default function BajasStockPage() {
   useEffect(() => {
     if (!esAdmin) return
     const fetchBajas = async () => {
-      const res = await fetch('/api/bajas-stock')
+      const res = await fetch('/api/bajas-stock?tipo=' + tipoPeriodo + '&fecha=' + fechaPeriodo)
       const json = await res.json()
       if (json.ok) setBajas(json.data)
     }
     fetchBajas()
-  }, [esAdmin, refresh])
+  }, [esAdmin, refresh, tipoPeriodo, fechaPeriodo])
 
   const productosFiltrados = buscar.length >= 2
     ? productos.filter(function (p) {
@@ -165,16 +172,28 @@ async function eliminarBaja(id: string) {
   }
 
   const totalPerdidoMes = bajas.reduce(function (acc, b) { return acc + b.precioCosto * b.cantidad }, 0)
+  const totalUnidades = bajas.reduce(function (acc, b) { return acc + b.cantidad }, 0)
+  const etiquetaPeriodo = rangoPeriodo(tipoPeriodo, fechaPeriodo).etiqueta
+  const porMotivo = Object.keys(MOTIVOS)
+    .map(function (m) {
+      const delMotivo = bajas.filter(function (b) { return b.motivo === m })
+      return {
+        motivo: m,
+        cantidad: delMotivo.reduce(function (acc, b) { return acc + b.cantidad }, 0),
+        total: delMotivo.reduce(function (acc, b) { return acc + b.precioCosto * b.cantidad }, 0),
+      }
+    })
+    .filter(function (m) { return m.cantidad > 0 })
 
   return (
-    <div className="p-6">
+    <div className="p-6 print:p-0">
       <Toaster richColors position="top-right" />
-      <div className="mb-6">
+      <div className="mb-6 print:hidden">
         <h1 className="text-2xl font-bold text-blue-500">Bajas de Stock</h1>
         <p className="text-slate-500 text-sm mt-1">Rotura, uso interno o pérdida — no afecta ventas ni facturación</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 print:hidden">
         <div className="lg:col-span-2 space-y-4">
           <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-4">
             <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -268,9 +287,9 @@ async function eliminarBaja(id: string) {
 
         <div className="space-y-4">
           <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-4">
-            <p className="text-xs text-slate-500 mb-1">Total perdido registrado</p>
+            <p className="text-xs text-slate-500 mb-1">Total perdido en el período</p>
             <p className="text-2xl font-bold text-red-500">{formatPeso(totalPerdidoMes)}</p>
-            <p className="text-xs text-slate-400 mt-1">{bajas.length} bajas registradas</p>
+            <p className="text-xs text-slate-400 mt-1">{bajas.length} bajas · {etiquetaPeriodo}</p>
           </div>
 
           <button
@@ -283,14 +302,39 @@ async function eliminarBaja(id: string) {
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200">
-        <div className="p-4 border-b border-slate-100">
-          <h2 className="font-medium text-slate-700">Historial de bajas</h2>
+      <div className="mb-4">
+        <SelectorPeriodo
+          tipo={tipoPeriodo}
+          fecha={fechaPeriodo}
+          onChange={function (t, f) { setTipoPeriodo(t); setFechaPeriodo(f) }}
+          onImprimir={function () { window.print() }}
+        />
+      </div>
+
+      <EncabezadoImpresion titulo="Bajas de stock" periodo={etiquetaPeriodo} />
+
+      <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 print:shadow-none print:rounded-none">
+        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 print:px-0 print:py-2">
+          <h2 className="font-medium text-slate-700">Historial de bajas · {etiquetaPeriodo}</h2>
+          <p className="text-sm text-slate-500">
+            {bajas.length} bajas · {totalUnidades} unidades · <span className="font-semibold text-red-500">{formatPeso(totalPerdidoMes)}</span>
+          </p>
         </div>
+        {porMotivo.length > 0 && (
+          <div className="px-4 py-2 border-b border-slate-100 flex flex-wrap gap-2 text-xs print:px-0">
+            {porMotivo.map(function (m) {
+              return (
+                <span key={m.motivo} className={'px-2 py-1 rounded-full font-medium ' + MOTIVO_COLORES[m.motivo]}>
+                  {MOTIVOS[m.motivo]}: {m.cantidad} u. · {formatPeso(m.total)}
+                </span>
+              )
+            })}
+          </div>
+        )}
         {bajas.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 text-sm">No hay bajas registradas</div>
+          <div className="p-8 text-center text-slate-400 text-sm">No hay bajas en este período</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm print:text-xs">
             <thead>
               <tr className="text-left text-slate-400 border-b border-slate-100">
                 <th className="px-4 py-3 font-medium">N°</th>
@@ -300,7 +344,8 @@ async function eliminarBaja(id: string) {
                 <th className="px-4 py-3 font-medium">Motivo</th>
                 <th className="px-4 py-3 font-medium text-right">Costo perdido</th>
                 <th className="px-4 py-3 font-medium">Fecha</th>
-<th className="px-4 py-3 font-medium text-center">Acciones</th>
+                <th className="px-4 py-3 font-medium">Registró</th>
+                <th className="px-4 py-3 font-medium text-center print:hidden">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -325,7 +370,8 @@ async function eliminarBaja(id: string) {
                     <td className="px-4 py-3 text-slate-400 text-xs">
   {formatFechaHora(b.createdAt)}
 </td>
-<td className="px-4 py-3 text-center">
+<td className="px-4 py-3 text-slate-500 text-xs">{b.usuario || '-'}</td>
+<td className="px-4 py-3 text-center print:hidden">
   <button
     onClick={function () { eliminarBaja(b._id) }}
     className="text-slate-300 hover:text-red-500 cursor-pointer transition-colors"
@@ -338,6 +384,16 @@ async function eliminarBaja(id: string) {
                 )
               })}
             </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-slate-200 font-semibold text-slate-700">
+                <td className="px-4 py-3" colSpan={3}>Total del período</td>
+                <td className="px-4 py-3 text-center">{totalUnidades}</td>
+                <td className="px-4 py-3"></td>
+                <td className="px-4 py-3 text-right text-red-500">{formatPeso(totalPerdidoMes)}</td>
+                <td className="px-4 py-3" colSpan={2}></td>
+                <td className="print:hidden"></td>
+              </tr>
+            </tfoot>
           </table>
         )}
       </div>

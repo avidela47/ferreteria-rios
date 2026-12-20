@@ -4,40 +4,40 @@ import { useState } from 'react'
 import { Toaster } from 'sonner'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
-import ReporteSemanal from '@/components/reportes/ReporteSemanal'
+import ReporteVentas from '@/components/reportes/ReporteVentas'
 import ReporteMensual from '@/components/reportes/ReporteMensual'
 
 export default function ReportesPage() {
-  const [vista, setVista] = useState<'semanal' | 'mensual'>('mensual')
+  const [vista, setVista] = useState<'ventas' | 'resultado'>('ventas')
 
   return (
-    <div className="p-6">
+    <div className="p-6 print:p-0">
       <Toaster richColors position="top-right" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-blue-500">Reportes</h1>
-          <p className="text-slate-500 text-sm mt-1">Ingresos, egresos y analisis del negocio</p>
+          <p className="text-slate-500 text-sm mt-1">Ventas por día, semana (sábado a viernes) o mes</p>
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setVista('semanal')}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              vista === 'semanal'
+            onClick={() => setVista('ventas')}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+              vista === 'ventas'
                 ? 'bg-orange-500 text-white'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
           >
-            Semanal
+            Ventas
           </button>
           <button
-            onClick={() => setVista('mensual')}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              vista === 'mensual'
+            onClick={() => setVista('resultado')}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+              vista === 'resultado'
                 ? 'bg-orange-500 text-white'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
           >
-            Mensual
+            Resultado mensual
           </button>
           <Link
             href="/dashboard/reportes/pareto"
@@ -49,7 +49,7 @@ export default function ReportesPage() {
         </div>
       </div>
 
-      {vista === 'semanal' ? <ReporteSemanal /> : <ReporteMensual />}
+      {vista === 'ventas' ? <ReporteVentas /> : <ReporteMensual />}
     </div>
   )
 }

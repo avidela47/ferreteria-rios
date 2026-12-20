@@ -3,15 +3,26 @@ import connectDB from '@/lib/db/mongoose'
 import StockAdjustment from '@/models/StockAdjustment'
 import Product from '@/models/Product'
 import { esAdmin } from '@/lib/permisos'
+import { esTipoPeriodo, fechaISOValida, rangoPeriodo } from '@/lib/periodos'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     if (!(await esAdmin())) {
       return NextResponse.json({ ok: false, error: 'No tenés permiso para esta acción' }, { status: 403 })
     }
 
     await connectDB()
-    const bajas = await StockAdjustment.find().sort({ createdAt: -1 })
+    // Filtro opcional por periodo: ?tipo=dia|semana|mes&fecha=YYYY-MM-DD (semana = sabado a viernes)
+    const { searchParams } = new URL(req.url)
+    const tipo = searchParams.get('tipo')
+    const fecha = searchParams.get('fecha')
+    const filtro: Record<string, unknown> = {}
+    if (esTipoPeriodo(tipo) && fechaISOValida(fecha)) {
+      const rango = rangoPeriodo(tipo, fecha)
+      filtro.createdAt = { $gte: rango.desde, $lt: rango.hasta }
+    }
+
+    const bajas = await StockAdjustment.find(filtro).sort({ createdAt: -1 })
 
     return NextResponse.json({ ok: true, data: bajas })
   } catch (error) {
