@@ -155,7 +155,7 @@ export default function ImprimirVentaPage() {
         }
         .ticket-logo {
           display: block;
-          width: 62%;
+          width: 50%;
           height: auto;
           margin: 0 auto 10px;
           filter: grayscale(1) contrast(1.1);
@@ -245,6 +245,9 @@ export default function ImprimirVentaPage() {
             box-shadow: none;
             margin: 0 auto;
             border: 1px dashed #999;
+          }
+          .ticket-item,
+          .ticket-total {
             break-inside: avoid;
           }
         }
