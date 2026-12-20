@@ -62,7 +62,7 @@ export default function ImprimirVentaPage() {
 
   return (
     <div className="ticket-pagina">
-      <div className="ticket-acciones print:hidden">
+      <div className="ticket-acciones">
         <button
           onClick={function () { window.print() }}
           className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium"
@@ -235,6 +235,9 @@ export default function ImprimirVentaPage() {
             margin: 0;
             padding: 0;
             background: #fff;
+          }
+          .ticket-acciones {
+            display: none;
           }
           .ticket-pagina {
             min-height: 0;
