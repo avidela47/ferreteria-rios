@@ -49,6 +49,30 @@ interface CajaData {
   otrosDetalle: Record<string, number>
 }
 
+interface FiadoCliente {
+  cliente: string
+  total: number
+  cantidad: number
+}
+
+// Junta los fiados pendientes por cliente (sin distinguir mayúsculas ni espacios de más)
+function agruparFiados(fiados: { cliente: string; total: number; estado: string }[]): FiadoCliente[] {
+  const mapa = new Map<string, FiadoCliente>()
+  for (const f of fiados) {
+    if (f.estado !== 'pendiente') continue
+    const nombre = (f.cliente || '').trim().replace(/\s+/g, ' ')
+    const clave = nombre.toLowerCase()
+    const actual = mapa.get(clave)
+    if (actual) {
+      actual.total += f.total || 0
+      actual.cantidad += 1
+    } else {
+      mapa.set(clave, { cliente: nombre, total: f.total || 0, cantidad: 1 })
+    }
+  }
+  return Array.from(mapa.values()).sort(function (a, b) { return b.total - a.total })
+}
+
 export default function CajaCard() {
   const [caja, setCaja] = useState<CajaData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,10 +89,22 @@ export default function CajaCard() {
   const [egresoMotivo, setEgresoMotivo] = useState('')
   const [guardandoEgreso, setGuardandoEgreso] = useState(false)
   const [despedida, setDespedida] = useState<'apertura' | 'siesta' | 'noche' | null>(null)
+  const [fiados, setFiados] = useState<FiadoCliente[]>([])
 
   useEffect(() => {
     fetchCaja()
+    fetchFiados()
   }, [])
+
+  async function fetchFiados() {
+    try {
+      const res = await fetch('/api/fiados')
+      const json = await res.json()
+      if (json.ok && Array.isArray(json.data)) setFiados(agruparFiados(json.data))
+    } catch {
+      // si falla, la tarjeta sigue funcionando sin la lista de fiados
+    }
+  }
 
   async function fetchCaja() {
     setLoading(true)
@@ -172,6 +208,29 @@ export default function CajaCard() {
     setCerrando(false)
   }
 
+  const fiadosTotal = fiados.reduce(function (acc, f) { return acc + f.total }, 0)
+  const bloqueFiados = fiados.length > 0 ? (
+    <div className="mb-4 bg-amber-50 rounded-2xl p-3">
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-xs font-semibold text-amber-700">Fiados pendientes</p>
+        <p className="text-sm font-bold text-amber-700">{formatPeso(fiadosTotal)}</p>
+      </div>
+      <ul className="space-y-0.5">
+        {fiados.map(function (f) {
+          return (
+            <li key={f.cliente.toLowerCase()} className="flex justify-between text-xs text-slate-600">
+              <span>
+                {f.cliente}
+                {f.cantidad > 1 && <span className="text-slate-400"> ({f.cantidad} fiados)</span>}
+              </span>
+              <span className="font-semibold">{formatPeso(f.total)}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  ) : null
+
   const banner = despedida ? (
     <div
       className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
@@ -232,6 +291,7 @@ export default function CajaCard() {
               ? 'Sugerido: ' + formatPeso(montoSugerido) + ' (lo que quedó al cerrar la última caja). Podés editarlo.'
               : 'Ingresá el efectivo inicial para abrir la caja de hoy'}
           </p>
+          {bloqueFiados}
           <div className="flex gap-2">
             <input
               type="number"
@@ -319,6 +379,8 @@ export default function CajaCard() {
             <p className="text-lg font-bold text-blue-500">{formatPeso(caja.otrosVentas)}</p>
           </div>
         </div>
+
+        {bloqueFiados}
 
         {!mostrarCierre && (
           mostrarEgreso ? (
