@@ -47,6 +47,10 @@ export async function PUT(
       return NextResponse.json({ ok: false, error: 'Venta no encontrada' }, { status: 404 })
     }
 
+    if (body.formaPago !== undefined && !['efectivo', 'tarjeta', 'transferencia', 'posnet'].includes(body.formaPago)) {
+      return NextResponse.json({ ok: false, error: 'Forma de pago inválida' }, { status: 400 })
+    }
+
     // Si se anula la venta devolvemos el stock
     if (body.estado === 'anulada' && venta.estado !== 'anulada') {
       for (const item of venta.items) {
