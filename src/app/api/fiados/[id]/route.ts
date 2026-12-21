@@ -54,6 +54,10 @@ export async function PUT(
       if (fiado.estado === 'pagado') {
         return NextResponse.json({ ok: false, error: 'Este fiado ya está pagado' }, { status: 400 })
       }
+      const formaPago = body.formaPago ?? 'efectivo'
+      if (!['efectivo', 'tarjeta', 'transferencia', 'posnet'].includes(formaPago)) {
+        return NextResponse.json({ ok: false, error: 'Forma de pago inválida' }, { status: 400 })
+      }
 
       const ultimaVenta = await Sale.findOne().sort({ numero: -1 })
       const numeroVenta = ultimaVenta ? ultimaVenta.numero + 1 : 1
@@ -75,7 +79,7 @@ export async function PUT(
         total: fiado.total,
         costoTotal: fiado.costoTotal,
         ganancia: fiado.total - fiado.costoTotal,
-        formaPago: body.formaPago ?? 'efectivo',
+        formaPago,
         estado: 'completada',
         nota: 'Generada desde Fiado #' + fiado.numero,
         vendedor: '000000000000000000000000',

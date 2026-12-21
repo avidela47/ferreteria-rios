@@ -62,6 +62,25 @@ export default function VentasList() {
     })
   }
 
+  async function cambiarFormaPago(id: string, formaPago: string) {
+    const res = await fetch('/api/ventas/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ formaPago }),
+    })
+    const json = await res.json()
+    if (json.ok) {
+      toast.success('Forma de pago actualizada')
+      setVentas(function (prev) {
+        return prev.map(function (v) {
+          return v._id === id ? Object.assign({}, v, { formaPago }) : v
+        })
+      })
+    } else {
+      toast.error(json.error || 'No se pudo cambiar la forma de pago')
+    }
+  }
+
   const formaPagoBadge = function (forma: string) {
     const colores: Record<string, string> = {
       efectivo: 'bg-green-100 text-green-700',
@@ -112,9 +131,23 @@ export default function VentasList() {
                       {formatFechaHora(v.createdAt)}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={'text-xs px-2 py-0.5 rounded-full font-medium ' + formaPagoBadge(v.formaPago)}>
-                        {v.formaPago}
-                      </span>
+                      {esAdmin && v.estado === 'completada' ? (
+                        <select
+                          value={v.formaPago}
+                          onChange={function (e) { cambiarFormaPago(v._id, e.target.value) }}
+                          title="Cambiar forma de pago"
+                          className={'text-xs px-2 py-0.5 rounded-full font-medium cursor-pointer border-0 focus:outline-none focus:ring-2 focus:ring-orange-400 ' + formaPagoBadge(v.formaPago)}
+                        >
+                          <option value="efectivo">efectivo</option>
+                          <option value="transferencia">transferencia</option>
+                          <option value="tarjeta">tarjeta</option>
+                          <option value="posnet">posnet</option>
+                        </select>
+                      ) : (
+                        <span className={'text-xs px-2 py-0.5 rounded-full font-medium ' + formaPagoBadge(v.formaPago)}>
+                          {v.formaPago}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-blue-500">
                       {formatPeso(v.total)}

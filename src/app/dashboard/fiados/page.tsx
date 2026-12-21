@@ -25,6 +25,13 @@ interface ItemFiado {
   precioCosto: number
 }
 
+const FORMAS_PAGO = [
+  { valor: 'efectivo', label: 'Efectivo' },
+  { valor: 'transferencia', label: 'Transferencia' },
+  { valor: 'tarjeta', label: 'Tarjeta' },
+  { valor: 'posnet', label: 'Posnet' },
+]
+
 interface FiadoGuardado {
   _id: string
   numero: number
@@ -52,6 +59,8 @@ export default function FiadosPage() {
   const [refresh, setRefresh] = useState(0)
 
   const [fiadoVer, setFiadoVer] = useState<FiadoGuardado | null>(null)
+  const [fiadoCobrar, setFiadoCobrar] = useState<FiadoGuardado | null>(null)
+  const [cobrando, setCobrando] = useState(false)
   const [buscarProductoEdit, setBuscarProductoEdit] = useState('')
 
   useEffect(() => {
@@ -172,27 +181,23 @@ export default function FiadosPage() {
     })
   }
 
-  async function marcarPagado(id: string) {
-    toast('Confirmás el pago? Se genera la venta correspondiente.', {
-      action: {
-        label: 'Confirmar pago',
-        onClick: async () => {
-          const res = await fetch('/api/fiados/' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ estado: 'pagado' }),
-          })
-          const json = await res.json()
-          if (json.ok) {
-            toast.success('Fiado pagado y venta generada')
-            setRefresh(function (r) { return r + 1 })
-          } else {
-            toast.error(json.error || 'Error al marcar como pagado')
-          }
-        },
-      },
-      cancel: { label: 'Cancelar', onClick: () => {} },
+  async function marcarPagado(formaPago: string) {
+    if (!fiadoCobrar) return
+    setCobrando(true)
+    const res = await fetch('/api/fiados/' + fiadoCobrar._id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estado: 'pagado', formaPago }),
     })
+    const json = await res.json()
+    if (json.ok) {
+      toast.success('Fiado pagado y venta generada')
+      setFiadoCobrar(null)
+      setRefresh(function (r) { return r + 1 })
+    } else {
+      toast.error(json.error || 'Error al marcar como pagado')
+    }
+    setCobrando(false)
   }
 
   function abrirVer(f: FiadoGuardado) {
@@ -449,7 +454,7 @@ export default function FiadosPage() {
                         </button>
                         {esAdmin && f.estado === 'pendiente' && (
                           <button
-                            onClick={function () { marcarPagado(f._id) }}
+                            onClick={function () { setFiadoCobrar(f) }}
                             className="text-slate-400 hover:text-green-500 cursor-pointer transition-colors"
                             title="Marcar como pagado"
                           >
@@ -625,6 +630,45 @@ export default function FiadosPage() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {fiadoCobrar && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={function () { if (!cobrando) setFiadoCobrar(null) }}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-xl w-full max-w-sm p-5"
+            onClick={function (e) { e.stopPropagation() }}
+          >
+            <h3 className="font-bold text-blue-500">Cobrar fiado #{fiadoCobrar.numero}</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {fiadoCobrar.cliente} · <span className="font-semibold text-slate-700">{formatPeso(fiadoCobrar.total)}</span>
+            </p>
+            <p className="text-xs text-slate-400 mt-3 mb-2">¿Cómo pagó? Se genera la venta con esa forma de pago. Solo el efectivo suma a la caja.</p>
+            <div className="grid grid-cols-2 gap-2">
+              {FORMAS_PAGO.map(function (fp) {
+                return (
+                  <button
+                    key={fp.valor}
+                    onClick={function () { marcarPagado(fp.valor) }}
+                    disabled={cobrando}
+                    className="border border-slate-200 hover:bg-orange-50 hover:border-orange-400 text-blue-500 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    {fp.label}
+                  </button>
+                )
+              })}
+            </div>
+            <button
+              onClick={function () { setFiadoCobrar(null) }}
+              disabled={cobrando}
+              className="mt-3 w-full text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+            >
+              Cancelar
+            </button>
           </div>
         </div>
       )}
