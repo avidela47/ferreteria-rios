@@ -74,7 +74,7 @@ export default async function DashboardPage() {
         <StatsCard titulo="Ventas hoy" valor={formatPeso(data?.ventasHoy ?? 0)} subtitulo={`${data?.cantidadVentasHoy ?? 0} transacciones`} color="blue" icon={<IconoVentas />} />
         <StatsCard titulo="Ganancia hoy" valor={formatPeso(data?.gananciaHoy ?? 0)} subtitulo="margen bruto" color="green" icon={<IconoGanancia />} />
         <StatsCard titulo="Ventas del mes" valor={formatPeso(data?.ventasMes ?? 0)} subtitulo={`Ganancia: ${formatPeso(data?.gananciaMes ?? 0)}`} color="orange" icon={<IconoCalendario />} tendencia={data?.tendenciaVentasMes} />
-        <StatsCard titulo="Gastos del mes" valor={formatPeso(data?.gastosMes ?? 0)} subtitulo="compras, impuestos y otros egresos" color="red" icon={<IconoGastos />} tendencia={data?.tendenciaGastosMes} invertirColorTendencia />
+        <StatsCard titulo="Gastos del mes" valor={formatPeso(data?.gastosMes ?? 0)} subtitulo="gastos e impuestos (no incluye compras de mercadería)" color="red" icon={<IconoGastos />} tendencia={data?.tendenciaGastosMes} invertirColorTendencia />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -74,6 +74,9 @@ export default function GastoForm({ gasto, onGuardado, onCerrar }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            La compra de mercadería no va acá: cargala en <strong>Compras</strong>. Si la anotás como gasto, se cuenta dos veces (como gasto y como costo cuando la vendés).
+          </p>
           <div>
             <label className="block text-sm font-semibold text-blue-500 mb-1">Descripcion *</label>
             <input
