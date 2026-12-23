@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { IProduct } from '@/types'
 import { formatPeso, formatPesoEntero } from '@/lib/utils'
-import { Pencil, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Printer } from 'lucide-react'
+import { Pencil, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Percent, Printer } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface Props {
@@ -149,6 +150,9 @@ export default function ProductosList({ onNuevo, onEditar, refresh, esAdmin }: P
             Borrar
           </button>
           <a href={'/imprimir-stock?ordenarPor=' + ordenarPor + '&direccion=' + direccion} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-slate-200 text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-xl text-sm font-medium transition-colors"><Printer size={16} /><span>Imprimir PDF</span></a>
+          {esAdmin && (
+            <Link href="/dashboard/stock/margenes" className="flex items-center gap-2 border border-slate-200 text-slate-600 hover:bg-slate-50 px-4 py-2 rounded-xl text-sm font-medium transition-colors"><Percent size={16} /><span>Revisar márgenes</span></Link>
+          )}
           {esAdmin && (
             <button
               onClick={onNuevo}
