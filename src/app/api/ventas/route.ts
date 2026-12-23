@@ -52,7 +52,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    
+    const { error } = await checkAuth()
+    if (error) return error
 
     await connectDB()
 

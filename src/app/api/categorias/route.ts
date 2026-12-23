@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
+import { checkAuth } from '@/lib/api-auth'
 import Category from '@/models/Category'
 
 
@@ -20,9 +21,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    
-
-    
+    const { error } = await checkAuth()
+    if (error) return error
 
     await connectDB()
 

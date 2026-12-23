@@ -6,7 +6,7 @@ export async function checkAuth() {
   if (!session?.user) {
     return {
       error: NextResponse.json(
-        { ok: false, error: 'No autorizado' },
+        { ok: false, error: 'Tu sesión venció. Volvé a iniciar sesión.' },
         { status: 401 }
       ),
       session: null,
