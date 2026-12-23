@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
+import { checkAuth } from '@/lib/api-auth'
 import Product from '@/models/Product'
 import { calcularMargen } from '@/lib/utils'
 import { esAdmin } from '@/lib/permisos'
@@ -10,6 +11,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { error } = await checkAuth()
+    if (error) return error
+
     await connectDB()
     const { id } = await params
     const producto = await Product.findById(id)

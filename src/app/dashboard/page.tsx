@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { IDashboard } from '@/types'
+import { GET } from '@/app/api/dashboard/route'
 import StatsCard from '@/components/dashboard/StatsCard'
 import StockBajoTable from '@/components/dashboard/StockBajoTable'
 import UltimasVentas from '@/components/dashboard/UltimasVentas'
@@ -12,14 +13,12 @@ import VentasChart from '@/components/dashboard/VentasChart'
 import CategoriasChart from '@/components/dashboard/CategoriasChart'
 import PuntoEquilibrioCard from '@/components/dashboard/PuntoEquilibrioCard'
 
-async function getDashboard(session: { user: { id: string } }): Promise<IDashboard | null> {
+async function getDashboard(): Promise<IDashboard | null> {
   try {
-    const res = await fetch(`${process.env.NEXTAUTH_URL}/api/dashboard`, {
-      cache: 'no-store',
-      headers: { 'x-user-id': session.user.id },
-    })
+    // Se llama directo, sin pasar por la red, para que valga la sesión de quien mira la página
+    const res = await GET()
     const json = await res.json()
-    return json.data
+    return json.data ?? null
   } catch {
     return null
   }
@@ -61,7 +60,7 @@ export default async function DashboardPage() {
   const session = await auth()
   if (!session) redirect('/login')
 
-  const data = await getDashboard(session)
+  const data = await getDashboard()
 
   return (
     <div className="p-6 space-y-6 min-h-screen">

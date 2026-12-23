@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
+import { checkAuth } from '@/lib/api-auth'
 import Sale from '@/models/Sale'
 
 export async function GET() {
   try {
+    const { error } = await checkAuth()
+    if (error) return error
+
     await connectDB()
 
     const ahora = new Date()

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db/mongoose'
+import { checkAuth } from '@/lib/api-auth'
 import Sale from '@/models/Sale'
 import Expense from '@/models/Expense'
 import TaxRecord from '@/models/TaxRecord'
@@ -11,7 +12,8 @@ import { rangoPeriodo } from '@/lib/periodos'
 
 export async function GET(req: NextRequest) {
   try {
-    
+    const { error } = await checkAuth()
+    if (error) return error
 
     await connectDB()
 
