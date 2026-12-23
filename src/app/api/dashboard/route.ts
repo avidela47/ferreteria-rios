@@ -5,6 +5,7 @@ import Product from '@/models/Product'
 import Expense from '@/models/Expense'
 import TaxRecord from '@/models/TaxRecord'
 import StockAdjustment from '@/models/StockAdjustment'
+import { MOTIVOS_SIN_PERDIDA } from '@/lib/bajas'
 import '@/models/Category'
 import '@/models/Supplier'
 
@@ -138,7 +139,7 @@ export async function GET() {
       .limit(5)
 
     const bajasMes = await StockAdjustment.aggregate([
-      { $match: { createdAt: { $gte: inicioMes } } },
+      { $match: { createdAt: { $gte: inicioMes }, motivo: { $nin: MOTIVOS_SIN_PERDIDA } } },
       { $group: { _id: null, cantidad: { $sum: '$cantidad' }, total: { $sum: { $multiply: ['$cantidad', '$precioCosto'] } }, registros: { $sum: 1 } } },
     ])
 

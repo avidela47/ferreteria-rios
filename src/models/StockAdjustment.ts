@@ -24,7 +24,7 @@ const StockAdjustmentSchema = new Schema<IStockAdjustmentDocument>(
     precioCosto: { type: Number, default: 0 },
     motivo: {
       type: String,
-      enum: ['rotura', 'uso_interno', 'perdida', 'otro'],
+      enum: ['rotura', 'uso_interno', 'perdida', 'error_carga', 'otro'],
       required: true,
     },
     nota: { type: String, default: '' },

@@ -1,5 +1,6 @@
 import { IBajaStock } from '@/types'
 import { formatPeso } from '@/lib/utils'
+import { MOTIVOS_BAJA } from '@/lib/bajas'
 import Link from 'next/link'
 import { PackageMinus } from 'lucide-react'
 
@@ -8,13 +9,6 @@ interface Props {
   total: number
   registros: number
   ultimas: IBajaStock[]
-}
-
-const MOTIVOS: Record<string, string> = {
-  rotura: 'Rotura',
-  uso_interno: 'Uso interno',
-  perdida: 'Pérdida / robo',
-  otro: 'Otro',
 }
 
 export default function BajasStockCard({ cantidad, total, registros, ultimas }: Props) {
@@ -58,7 +52,7 @@ export default function BajasStockCard({ cantidad, total, registros, ultimas }: 
                   <td className="py-1.5 text-slate-700">{b.nombre}</td>
                   <td className="py-1.5">
                     <span className="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full font-medium">
-                      {MOTIVOS[b.motivo] || b.motivo}
+                      {MOTIVOS_BAJA[b.motivo] || b.motivo}
                     </span>
                   </td>
                   <td className="py-1.5 text-right font-semibold text-blue-500">{b.cantidad}</td>

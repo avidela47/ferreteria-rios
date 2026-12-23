@@ -4,6 +4,9 @@ import Sale from '@/models/Sale'
 import Expense from '@/models/Expense'
 import TaxRecord from '@/models/TaxRecord'
 import Purchase from '@/models/Purchase'
+import StockAdjustment from '@/models/StockAdjustment'
+import { MOTIVOS_SIN_PERDIDA } from '@/lib/bajas'
+import { rangoPeriodo } from '@/lib/periodos'
 
 
 export async function GET(req: NextRequest) {
@@ -103,6 +106,19 @@ export async function GET(req: NextRequest) {
       { $group: { _id: null, total: { $sum: '$total' } } },
     ])
 
+    // Bajas de stock del mes, a costo. Mismo rango que la pantalla de Bajas (hora argentina).
+    // Los errores de carga no son una pérdida real.
+    const rangoBajas = rangoPeriodo('mes', anio + '-' + String(mes).padStart(2, '0') + '-01')
+    const totalesBajas = await StockAdjustment.aggregate([
+      {
+        $match: {
+          motivo: { $nin: MOTIVOS_SIN_PERDIDA },
+          createdAt: { $gte: rangoBajas.desde, $lt: rangoBajas.hasta },
+        },
+      },
+      { $group: { _id: null, total: { $sum: { $multiply: ['$cantidad', '$precioCosto'] } } } },
+    ])
+
     // Top productos del mes
     const topProductos = await Sale.aggregate([
       {
@@ -146,6 +162,7 @@ export async function GET(req: NextRequest) {
         totalGastos,
         totalImpuestos: totalesImpuestos[0]?.total ?? 0,
         totalCompras: totalesCompras[0]?.total ?? 0,
+        totalBajas: totalesBajas[0]?.total ?? 0,
         ganancia: data.ganancia,
         cantidadVentas: data.cantidadVentas,
         ventasPorSemana,

@@ -4,6 +4,9 @@ import Purchase from '@/models/Purchase'
 import Product from '@/models/Product'
 import { liberarCodigoDeInactivos } from '@/lib/codigos'
 import { esAdmin } from '@/lib/permisos'
+import { calcularMargen } from '@/lib/utils'
+import { validarDecisiones } from '@/lib/precios-compra'
+import { revisarPreciosDeCompra } from '@/lib/revision-compra'
 
 export async function GET(
   _req: NextRequest,
@@ -80,9 +83,18 @@ export async function PUT(
         }
       }
 
+      // Cada producto que aumentó o es nuevo necesita un precio elegido por el usuario
+      const { lineas, productos } = await revisarPreciosDeCompra(compra)
+      const decisiones = validarDecisiones(lineas, body.precios)
+      if (!decisiones.ok) {
+        return NextResponse.json({ ok: false, error: decisiones.error }, { status: 409 })
+      }
+
       // Paso 2: recién ahora, todo validado, se crea/actualiza de verdad
       for (const item of compra.items) {
+        const precioElegido = decisiones.precios.get(String(item._id))
         if (item.nuevo || !item.producto) {
+          const precioVenta = precioElegido ?? item.precioCosto
           await liberarCodigoDeInactivos(item.codigo)
           const nuevoProducto = await Product.create({
             codigo: item.codigo || '',
@@ -91,17 +103,21 @@ export async function PUT(
             stockMinimo: 5,
             unidad: 'u.',
             precioCosto: item.precioCosto,
-            precioVenta: item.precioCosto,
-            margen: 0,
+            precioVenta,
+            margen: calcularMargen(item.precioCosto, precioVenta),
             categoria: null,
             proveedor: compra.proveedor,
             activo: true,
           })
           item.producto = nuevoProducto._id
         } else {
+          const cambios: Record<string, number> = { precioCosto: item.precioCosto }
+          if (precioElegido !== undefined) cambios.precioVenta = precioElegido
+          const precioVenta = precioElegido ?? productos.get(String(item.producto))?.precioVenta
+          if (precioVenta !== undefined) cambios.margen = calcularMargen(item.precioCosto, precioVenta)
           await Product.findByIdAndUpdate(item.producto, {
             $inc: { cantidad: item.cantidad },
-            $set: { precioCosto: item.precioCosto },
+            $set: cambios,
           })
         }
       }
@@ -110,7 +126,7 @@ export async function PUT(
 
     const compraActualizada = await Purchase.findByIdAndUpdate(
       id,
-      { $set: body },
+      { $set: body.estado === 'recibida' ? { estado: 'recibida' } : body },
       { new: true }
     ).populate('proveedor', 'nombre telefono email')
 

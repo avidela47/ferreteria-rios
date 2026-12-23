@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose'
 import { EstadoCompra } from '@/types'
 
 export interface IPurchaseItemDocument {
+  _id?: mongoose.Types.ObjectId
   producto?: mongoose.Types.ObjectId | null
   codigo?: string
   nombre: string

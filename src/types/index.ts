@@ -144,7 +144,7 @@ export interface ITaxRecord {
 }
 
 // ── BAJAS DE STOCK ────────────────────────────────────────────────────────
-export type MotivoBaja = 'rotura' | 'uso_interno' | 'perdida' | 'otro'
+export type MotivoBaja = 'rotura' | 'uso_interno' | 'perdida' | 'error_carga' | 'otro'
 
 export interface IBajaStock {
   _id: string
@@ -175,6 +175,8 @@ export interface IReporteMensual {
   totalGastos: number
   totalImpuestos: number
   totalCompras: number
+  /** Costo de la mercadería dada de baja (sin errores de carga) */
+  totalBajas: number
   ganancia: number
   cantidadVentas: number
   ventasPorSemana: { semana: string; total: number }[]
