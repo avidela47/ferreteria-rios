@@ -32,6 +32,10 @@ export default function ReporteMensual() {
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
   ]
 
+  const resultadoNeto = data
+    ? data.ganancia - data.totalGastos - data.totalImpuestos - data.totalBajas
+    : 0
+
   const anios = [2024, 2025, 2026, 2027]
 
   return (
@@ -83,10 +87,11 @@ export default function ReporteMensual() {
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border-l-4 border-l-orange-500">
               <p className="text-sm text-slate-500">Resultado neto</p>
-              <p className={`text-2xl font-bold ${data.ganancia - data.totalGastos - data.totalImpuestos >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                {formatPeso(data.ganancia - data.totalGastos - data.totalImpuestos)}
+              <p className={`text-2xl font-bold ${resultadoNeto >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                {formatPeso(resultadoNeto)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">compras {formatPeso(data.totalCompras)}</p>
+              <p className="text-xs text-slate-400 mt-1">ya resta bajas de stock {formatPeso(data.totalBajas)}</p>
+              <p className="text-xs text-slate-400">compras {formatPeso(data.totalCompras)} (no se restan)</p>
             </div>
           </div>
 

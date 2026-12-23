@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Toaster } from 'sonner'
 import { formatPeso, formatFechaHora } from '@/lib/utils'
 import { Trash2 } from 'lucide-react'
+import { MOTIVOS_BAJA, costoPerdido } from '@/lib/bajas'
 import { TipoPeriodo, fechaInicialSemana, rangoPeriodo } from '@/lib/periodos'
 import SelectorPeriodo from '@/components/reportes/SelectorPeriodo'
 import EncabezadoImpresion from '@/components/reportes/EncabezadoImpresion'
@@ -32,17 +33,13 @@ interface Baja {
   createdAt: string
 }
 
-const MOTIVOS: Record<string, string> = {
-  rotura: 'Rotura',
-  uso_interno: 'Uso interno',
-  perdida: 'Pérdida / robo',
-  otro: 'Otro',
-}
+const MOTIVOS: Record<string, string> = MOTIVOS_BAJA
 
 const MOTIVO_COLORES: Record<string, string> = {
   rotura: 'bg-red-100 text-red-700',
   uso_interno: 'bg-blue-100 text-blue-700',
   perdida: 'bg-orange-100 text-orange-700',
+  error_carga: 'bg-violet-100 text-violet-700',
   otro: 'bg-slate-100 text-slate-600',
 }
 
@@ -171,7 +168,7 @@ async function eliminarBaja(id: string) {
     )
   }
 
-  const totalPerdidoMes = bajas.reduce(function (acc, b) { return acc + b.precioCosto * b.cantidad }, 0)
+  const totalPerdidoMes = bajas.reduce(function (acc, b) { return acc + costoPerdido(b) }, 0)
   const totalUnidades = bajas.reduce(function (acc, b) { return acc + b.cantidad }, 0)
   const etiquetaPeriodo = rangoPeriodo(tipoPeriodo, fechaPeriodo).etiqueta
   const porMotivo = Object.keys(MOTIVOS)
@@ -180,7 +177,7 @@ async function eliminarBaja(id: string) {
       return {
         motivo: m,
         cantidad: delMotivo.reduce(function (acc, b) { return acc + b.cantidad }, 0),
-        total: delMotivo.reduce(function (acc, b) { return acc + b.precioCosto * b.cantidad }, 0),
+        total: delMotivo.reduce(function (acc, b) { return acc + costoPerdido(b) }, 0),
       }
     })
     .filter(function (m) { return m.cantidad > 0 })
@@ -190,7 +187,7 @@ async function eliminarBaja(id: string) {
       <Toaster richColors position="top-right" />
       <div className="mb-6 print:hidden">
         <h1 className="text-2xl font-bold text-blue-500">Bajas de Stock</h1>
-        <p className="text-slate-500 text-sm mt-1">Rotura, uso interno o pérdida — no afecta ventas ni facturación</p>
+        <p className="text-slate-500 text-sm mt-1">Rotura, uso interno o pérdida — no afecta ventas ni facturación, pero se resta del resultado neto en Reportes</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 print:hidden">
@@ -268,8 +265,14 @@ async function eliminarBaja(id: string) {
                 <option value="rotura">Rotura</option>
                 <option value="uso_interno">Uso interno</option>
                 <option value="perdida">Pérdida / robo</option>
+                <option value="error_carga">Error de carga (no es pérdida)</option>
                 <option value="otro">Otro</option>
               </select>
+              <p className="text-xs text-slate-400 mt-1">
+                {motivo === 'error_carga'
+                  ? 'Usalo si la mercadería nunca existió (se cargó de más). Corrige el stock sin restar del resultado neto.'
+                  : 'El costo se resta del resultado neto en Reportes.'}
+              </p>
             </div>
 
             <div>
@@ -365,7 +368,7 @@ async function eliminarBaja(id: string) {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-red-500">
-                      {formatPeso(b.precioCosto * b.cantidad)}
+                      {b.motivo === 'error_carga' ? <span className="text-slate-400">no cuenta</span> : formatPeso(costoPerdido(b))}
                     </td>
                     <td className="px-4 py-3 text-slate-400 text-xs">
   {formatFechaHora(b.createdAt)}

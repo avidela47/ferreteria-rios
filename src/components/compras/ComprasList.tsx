@@ -6,6 +6,7 @@ import { formatPeso, formatFecha } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
+import RecibirCompra from '@/components/compras/RecibirCompra'
 
 const estadoColors: Record<string, string> = {
   borrador: 'bg-slate-100 text-slate-600',
@@ -17,6 +18,7 @@ const estadoColors: Record<string, string> = {
 export default function ComprasList() {
   const [compras, setCompras] = useState<IPurchase[]>([])
   const [loading, setLoading] = useState(true)
+  const [aRecibir, setARecibir] = useState<IPurchase | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -149,7 +151,7 @@ export default function ComprasList() {
                     )}
                     {c.estado === 'enviada' && (
                       <button
-                        onClick={() => cambiarEstado(c._id, 'recibida')}
+                        onClick={() => setARecibir(c)}
                         className="text-xs bg-green-50 text-green-600 hover:bg-green-100 px-2 py-1 rounded cursor-pointer transition-colors"
                       >
                         Recibir
@@ -178,6 +180,19 @@ export default function ComprasList() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {aRecibir && (
+        <RecibirCompra
+          id={aRecibir._id}
+          numero={aRecibir.numero}
+          onCerrar={() => setARecibir(null)}
+          onRecibida={() => {
+            const id = aRecibir._id
+            setCompras((prev) => prev.map((c) => (c._id === id ? { ...c, estado: 'recibida' as const } : c)))
+            setARecibir(null)
+          }}
+        />
       )}
     </div>
   )
