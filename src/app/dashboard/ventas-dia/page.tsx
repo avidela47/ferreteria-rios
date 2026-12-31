@@ -14,7 +14,6 @@ interface VentaItem {
 interface Venta {
   _id: string
   total: number
-  createdAt: string
   items: VentaItem[]
 }
 
@@ -37,7 +36,6 @@ interface Fila {
   precio: number
   stock: number | null
   reponer: boolean
-  ultimaVenta: number
 }
 
 function fechaALocalString(d: Date): string {
@@ -59,15 +57,6 @@ function idDeItem(p: VentaItem['producto'] | null | undefined): string {
 
 function fmtCant(n: number): string {
   return String(Math.round(n * 100) / 100)
-}
-
-function fmtHora(ms: number): string {
-  return new Date(ms).toLocaleTimeString('es-AR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'America/Argentina/Buenos_Aires',
-  })
 }
 
 export default function VentasDiaPage() {
@@ -140,7 +129,6 @@ export default function VentasDiaPage() {
 
     const acumulado = new Map<string, Fila>()
     ventas.forEach(function (v) {
-      const hora = new Date(v.createdAt).getTime()
       v.items.forEach(function (it) {
         const id = idDeItem(it.producto)
         if (!id) return
@@ -157,13 +145,11 @@ export default function VentasDiaPage() {
             precio: 0,
             stock: prod ? prod.cantidad : null,
             reponer: prod ? prod.cantidad <= prod.stockMinimo : false,
-            ultimaVenta: hora,
           }
           acumulado.set(id, fila)
         }
         fila.vendido += it.cantidad
         fila.total += it.subtotal
-        fila.ultimaVenta = Math.max(fila.ultimaVenta, hora)
       })
     })
 
@@ -171,8 +157,9 @@ export default function VentasDiaPage() {
     lista.forEach(function (f) {
       f.precio = f.vendido > 0 ? f.total / f.vendido : 0
     })
-    // Lo último que se vendió va arriba; los productos de una misma venta quedan en el orden del ticket
-    lista.sort(function (a, b) { return b.ultimaVenta - a.ultimaVenta })
+    lista.sort(function (a, b) {
+      return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base', numeric: true })
+    })
     return lista
   }, [ventas, productos])
 
@@ -287,7 +274,6 @@ export default function VentasDiaPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-slate-400 border-b border-slate-100">
-                <th className="px-4 py-3 font-semibold">Última venta</th>
                 <th className="px-4 py-3 font-semibold">Producto</th>
                 <th className="px-4 py-3 font-semibold text-right">Vendido</th>
                 <th className="px-4 py-3 font-semibold text-right">Precio</th>
@@ -299,7 +285,6 @@ export default function VentasDiaPage() {
               {filasVisibles.map(function (f) {
                 return (
                   <tr key={f.id} className="border-b border-slate-50 hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-500 tabular-nums">{fmtHora(f.ultimaVenta)}</td>
                     <td className="px-4 py-3">
                       <span className="font-medium text-slate-700">{f.nombre}</span>
                       {f.codigo && <span className="text-slate-400 text-xs ml-2">#{f.codigo}</span>}
