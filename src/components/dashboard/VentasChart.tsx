@@ -15,8 +15,6 @@ interface Props {
   data: Punto[]
   diasDelMes: number
   puntoEquilibrio?: number | null
-  /** El punto de equilibrio usa datos del mes anterior */
-  estimado?: boolean
 }
 
 const NOMBRES: Record<string, string> = {
@@ -25,10 +23,11 @@ const NOMBRES: Record<string, string> = {
   gastosFijosAcumulados: 'Gastos fijos',
 }
 
-export default function VentasChart({ data, diasDelMes, puntoEquilibrio, estimado = false }: Props) {
+export default function VentasChart({ data, diasDelMes, puntoEquilibrio }: Props) {
   // El primer día hay un solo punto: sin marca no se vería nada
   const punto = data.length === 1 ? { r: 4 } : false
-  const nombrePE = estimado ? 'Punto de equilibrio (estimado)' : 'Punto de equilibrio'
+  // En cero (sin gastos cargados) la línea quedaría pegada al eje
+  const hayPE = puntoEquilibrio != null && puntoEquilibrio > 0
   return (
     <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5 h-full flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -68,14 +67,14 @@ export default function VentasChart({ data, diasDelMes, puntoEquilibrio, estimad
               <Line type="monotone" dataKey="ventasAcumuladas" stroke={COLORES.naranja} strokeWidth={2.5} dot={punto} />
               <Line type="monotone" dataKey="gananciaAcumulada" stroke={COLORES.azul} strokeWidth={2.5} dot={punto} />
               <Line type="monotone" dataKey="gastosFijosAcumulados" stroke={COLORES.gris} strokeWidth={2} strokeDasharray="4 2" dot={punto} />
-              {puntoEquilibrio != null && (
+              {hayPE && (
                 <ReferenceLine
                   y={puntoEquilibrio}
                   ifOverflow="extendDomain"
                   stroke={COLORES.navyOscuro}
                   strokeDasharray="6 4"
                   strokeWidth={2}
-                  label={{ value: nombrePE, position: 'insideTopRight', fontSize: 10, fontWeight: 600, fill: COLORES.navyOscuro }}
+                  label={{ value: 'Punto de equilibrio', position: 'insideTopRight', fontSize: 10, fontWeight: 600, fill: COLORES.navyOscuro }}
                 />
               )}
             </LineChart>
@@ -86,8 +85,8 @@ export default function VentasChart({ data, diasDelMes, puntoEquilibrio, estimad
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block" /> Ventas acumuladas</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-marca inline-block" /> Ganancia acumulada</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block" /> Gastos fijos acumulados</span>
-        {puntoEquilibrio != null && (
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-0.5 bg-blue-900 inline-block" /> {nombrePE}</span>
+        {hayPE && (
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-0.5 bg-blue-900 inline-block" /> Punto de equilibrio</span>
         )}
       </div>
     </div>

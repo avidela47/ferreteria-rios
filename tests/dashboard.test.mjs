@@ -21,20 +21,13 @@ test('el promedio usa solo el mismo día de la semana e ignora días cerrados', 
 test('sin historial devuelve null', () => {
   assert.equal(promedioMismoDia(new Map(), '2027-01-02'), null)
 })
-const dic = { ventas: 1000, ganancia: 400, gastosFijos: 200 }
-test('día 1: el equilibrio se estima con el mes anterior', () => {
-  assert.deepEqual(calcularEquilibrio({ ventas: 0, ganancia: 0, gastosFijos: 0 }, dic),
-    { puntoEquilibrio: 500, gastosFijos: 200, margen: 0.4, margenEstimado: true, fijosEstimados: true })
+test('equilibrio: mes vacío o sin gastos fijos da cero', () => {
+  assert.deepEqual(calcularEquilibrio({ ventas: 0, ganancia: 0, gastosFijos: 0 }), { puntoEquilibrio: 0, gastosFijos: 0, margen: 0 })
+  assert.equal(calcularEquilibrio({ ventas: 100, ganancia: 50, gastosFijos: 0 }).puntoEquilibrio, 0)
 })
-test('con ventas pero sin gastos fijos cargados no da equilibrio cero', () => {
-  const e = calcularEquilibrio({ ventas: 100, ganancia: 50, gastosFijos: 0 }, dic)
-  assert.equal(e.puntoEquilibrio, 400)
-  assert.equal(e.margenEstimado, false)
-  assert.equal(e.fijosEstimados, true)
+test('equilibrio: con gastos y sin ganancia no se puede calcular', () => {
+  assert.equal(calcularEquilibrio({ ventas: 0, ganancia: 0, gastosFijos: 200 }).puntoEquilibrio, null)
 })
-test('con datos propios no usa el mes anterior; sin nada da null', () => {
-  const e = calcularEquilibrio({ ventas: 100, ganancia: 50, gastosFijos: 30 }, dic)
-  assert.deepEqual([e.puntoEquilibrio, e.margenEstimado, e.fijosEstimados], [60, false, false])
-  const nada = { ventas: 0, ganancia: 0, gastosFijos: 0 }
-  assert.equal(calcularEquilibrio(nada, nada), null)
+test('equilibrio: con ambos es fijos / margen', () => {
+  assert.deepEqual(calcularEquilibrio({ ventas: 1000, ganancia: 400, gastosFijos: 200 }), { puntoEquilibrio: 500, gastosFijos: 200, margen: 0.4 })
 })

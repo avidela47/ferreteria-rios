@@ -2,10 +2,9 @@ import type { Equilibrio } from '@/lib/dashboard'
 import { formatPeso } from '@/lib/utils'
 
 interface Props {
-  equilibrio: Equilibrio | null
+  equilibrio: Equilibrio
   ventasMes: number
   gananciaMes: number
-  mesPasado: string
 }
 
 /**
@@ -17,24 +16,37 @@ interface Props {
  * El punto de equilibrio ya es gastos fijos + costo de mercadería de esas ventas
  * (PE = fijos / margen, y PE - fijos = costo), así que no se suma nada dos veces.
  */
-export default function PuntoEquilibrioCard({ equilibrio, ventasMes, gananciaMes, mesPasado }: Props) {
-  if (!equilibrio) {
+export default function PuntoEquilibrioCard({ equilibrio, ventasMes, gananciaMes }: Props) {
+  const { puntoEquilibrio, gastosFijos, margen } = equilibrio
+
+  // Falta un dato del mes: se muestra lo que hay, en cero si no hay nada, sin estimar
+  if (gastosFijos === 0 || puntoEquilibrio === null) {
+    const sinGastos = gastosFijos === 0
     return (
       <div className="bg-white rounded-3xl shadow-sm p-5">
-        <h3 className="text-sm font-bold text-blue-500">Punto de equilibrio del mes</h3>
-        <p className="text-sm text-slate-500 mt-2">
-          Para calcularlo hacen falta ventas y gastos fijos. Cargá los fijos en Gastos, marcados como recurrentes.
+        <h3 className="text-sm font-bold text-blue-500 mb-2">Punto de equilibrio del mes</h3>
+        <p className="text-2xl font-bold text-blue-500">{formatPeso(0)}</p>
+        <div className="mt-3 h-4 bg-slate-100 rounded-full" />
+        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-orange-500" />
+            Gastos cargados {formatPeso(gastosFijos)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-marca" />
+            Ventas {formatPeso(ventasMes)}
+          </span>
+        </div>
+        <p className="text-xs font-medium mt-2 text-slate-600">
+          {sinGastos && ventasMes === 0 && 'Empieza a calcularse cuando cargues gastos fijos y ventas de este mes.'}
+          {sinGastos && ventasMes > 0 && 'Ya hay ventas, pero faltan los gastos fijos de este mes. Cargalos en Gastos, marcados como recurrentes.'}
+          {!sinGastos && 'Ya hay gastos fijos. Se calcula cuando haya ventas con ganancia este mes.'}
         </p>
       </div>
     )
   }
 
-  const { puntoEquilibrio, gastosFijos, margen, margenEstimado, fijosEstimados } = equilibrio
-  const estimados = [
-    ...(fijosEstimados ? ['los gastos fijos'] : []),
-    ...(margenEstimado ? ['el margen'] : []),
-  ].join(' y ')
-  const pe = Math.max(puntoEquilibrio, 0)
+  const pe = puntoEquilibrio
   const fijos = Math.min(Math.max(gastosFijos, 0), pe)
   const costoMercaderia = pe - fijos
   const escala = Math.max(pe, ventasMes, 1)
@@ -76,12 +88,6 @@ export default function PuntoEquilibrioCard({ equilibrio, ventasMes, gananciaMes
       <p className="text-xs text-slate-500 mt-1">
         Necesitás facturar esto para cubrir tus gastos fijos ({formatPeso(gastosFijos)}) y el costo de la mercadería ({formatPeso(costoMercaderia)}) este mes
       </p>
-
-      {estimados && (
-        <p className="text-xs text-marca bg-marca-claro rounded-xl px-3 py-2 mt-2">
-          Estimado con {estimados} de {mesPasado}, hasta tener los de este mes.
-        </p>
-      )}
 
       {/* Barra por tramos: el fondo claro muestra cada tramo, el color fuerte lo que ya se cubrió */}
       <div className="mt-3 relative h-4 bg-slate-100 rounded-full overflow-hidden flex">

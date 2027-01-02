@@ -311,10 +311,11 @@ export async function GET() {
       ventasMismaAltura: totalVentasMesAnterior,
     }
 
-    const equilibrio = calcularEquilibrio(
-      { ventas: totalVentasMes, ganancia: gananciaMesActual, gastosFijos: totalFijosMes },
-      mesAnterior
-    )
+    const equilibrio = calcularEquilibrio({
+      ventas: totalVentasMes,
+      ganancia: gananciaMesActual,
+      gastosFijos: totalFijosMes,
+    })
 
     const stockDeVendidos = await Product.find({ _id: { $in: masVendidosRaw.map((m) => m._id) }, activo: true })
       .select('cantidad stockMinimo unidad')

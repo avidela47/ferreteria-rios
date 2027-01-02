@@ -35,33 +35,17 @@ export function promedioMismoDia(porDia: Map<string, { total: number }>, hoyISO:
   return totales.reduce((a, b) => a + b, 0) / totales.length
 }
 
-interface NumerosMes {
-  ventas: number
-  ganancia: number
-  gastosFijos: number
-}
-
 export interface Equilibrio {
-  puntoEquilibrio: number
+  /** 0 si no hay gastos fijos cargados; null si hay gastos pero todavía ninguna ganancia para calcularlo */
+  puntoEquilibrio: number | null
   gastosFijos: number
   margen: number
-  /** El mes todavía no tiene ventas con ganancia: se usó el margen del mes anterior */
-  margenEstimado: boolean
-  /** El mes todavía no tiene gastos fijos cargados: se usaron los del mes anterior */
-  fijosEstimados: boolean
 }
 
-/**
- * Punto de equilibrio del mes (gastos fijos / margen). Lo que el mes en curso todavía no tiene
- * se completa con el mes anterior, para que la barra se vea desde el día 1.
- * null si no hay datos ni en este mes ni en el anterior.
- */
-export function calcularEquilibrio(mes: NumerosMes, anterior: NumerosMes): Equilibrio | null {
-  const margenDe = (m: NumerosMes) => (m.ventas > 0 && m.ganancia > 0 ? m.ganancia / m.ventas : 0)
-  const margenEstimado = margenDe(mes) === 0
-  const fijosEstimados = mes.gastosFijos <= 0
-  const margen = margenEstimado ? margenDe(anterior) : margenDe(mes)
-  const gastosFijos = fijosEstimados ? anterior.gastosFijos : mes.gastosFijos
-  if (margen <= 0 || gastosFijos <= 0) return null
-  return { puntoEquilibrio: gastosFijos / margen, gastosFijos, margen, margenEstimado, fijosEstimados }
+/** Punto de equilibrio del mes (gastos fijos / margen), solo con lo cargado este mes: no se estima nada */
+export function calcularEquilibrio(mes: { ventas: number; ganancia: number; gastosFijos: number }): Equilibrio {
+  const margen = mes.ventas > 0 && mes.ganancia > 0 ? mes.ganancia / mes.ventas : 0
+  const gastosFijos = Math.max(mes.gastosFijos, 0)
+  const puntoEquilibrio = gastosFijos === 0 ? 0 : margen > 0 ? gastosFijos / margen : null
+  return { puntoEquilibrio, gastosFijos, margen }
 }

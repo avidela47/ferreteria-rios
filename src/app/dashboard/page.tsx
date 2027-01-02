@@ -129,7 +129,6 @@ export default async function DashboardPage() {
             equilibrio={data.equilibrio}
             ventasMes={data.ventasMes}
             gananciaMes={data.gananciaMes}
-            mesPasado={mesPasado}
           />
           <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />
         </div>
@@ -140,8 +139,7 @@ export default async function DashboardPage() {
           <VentasChart
             data={data.progresoMes ?? []}
             diasDelMes={diasDelMes}
-            puntoEquilibrio={data.equilibrio?.puntoEquilibrio}
-            estimado={data.equilibrio ? data.equilibrio.margenEstimado || data.equilibrio.fijosEstimados : false}
+            puntoEquilibrio={data.equilibrio.puntoEquilibrio}
           />
         </div>
         <div className="lg:col-span-2 min-w-0">
