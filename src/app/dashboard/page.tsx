@@ -54,8 +54,7 @@ export default async function DashboardPage() {
 
   const mesPasado = nombreMes(moverPeriodo('mes', data.fecha, -1))
   const diaDelMes = Number(data.fecha.slice(8))
-  // Con un solo día no hay línea que dibujar
-  const hayProgreso = data.ventasMes > 0 && diaDelMes > 1
+  const diasDelMes = Number(rangoPeriodo('mes', data.fecha).finISO.slice(8))
   // Sin nada cargado todavía, "-100%" no dice nada: se muestra solo cuando hay con qué comparar
   const tendenciaVentas = data.ventasMes > 0 ? data.tendenciaVentasMes : null
   const tendenciaGastos = data.gastosMes > 0 ? data.tendenciaGastosMes : null
@@ -123,7 +122,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <div className="space-y-5 min-w-0">
           <CajaCard />
-          {data.ventasMes === 0 && <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />}
+          <ImpuestosPendientes impuestos={data.impuestosPendientes} hoy={data.fecha} />
         </div>
         <div className="space-y-5 min-w-0">
           <PuntoEquilibrioCard
@@ -132,18 +131,21 @@ export default async function DashboardPage() {
             gananciaMes={data.gananciaMes}
             mesPasado={mesPasado}
           />
-          <ImpuestosPendientes impuestos={data.impuestosPendientes} hoy={data.fecha} />
+          <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {hayProgreso && (
-          <div className="lg:col-span-3 min-w-0">
-            <VentasChart data={data.progresoMes ?? []} puntoEquilibrio={data.equilibrio?.puntoEquilibrio} />
-          </div>
-        )}
-        <div className={`min-w-0 ${hayProgreso ? 'lg:col-span-2' : 'lg:col-span-5'}`}>
-          <MasVendidos productos={data.masVendidos} ancho={!hayProgreso} />
+        <div className="lg:col-span-3 min-w-0">
+          <VentasChart
+            data={data.progresoMes ?? []}
+            diasDelMes={diasDelMes}
+            puntoEquilibrio={data.equilibrio?.puntoEquilibrio}
+            estimado={data.equilibrio ? data.equilibrio.margenEstimado || data.equilibrio.fijosEstimados : false}
+          />
+        </div>
+        <div className="lg:col-span-2 min-w-0">
+          <MasVendidos productos={data.masVendidos} />
         </div>
       </div>
 

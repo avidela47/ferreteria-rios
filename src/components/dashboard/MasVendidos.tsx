@@ -1,7 +1,7 @@
 import { IDashboard } from '@/types'
 import { formatPesoEntero } from '@/lib/utils'
 
-export default function MasVendidos({ productos, ancho = false }: { productos: IDashboard['masVendidos']; ancho?: boolean }) {
+export default function MasVendidos({ productos }: { productos: IDashboard['masVendidos'] }) {
   const mayor = productos[0]?.total || 1
 
   return (
@@ -12,7 +12,7 @@ export default function MasVendidos({ productos, ancho = false }: { productos: I
       {productos.length === 0 ? (
         <p className="text-sm text-slate-500 text-center py-6">Todavía no hay ventas en los últimos 30 días</p>
       ) : (
-        <ol className={ancho ? 'grid lg:grid-cols-2 gap-x-10 gap-y-4' : 'space-y-3'}>
+        <ol className="space-y-3">
           {productos.map(function (p) {
             return (
               <li key={p._id} className="min-w-0">

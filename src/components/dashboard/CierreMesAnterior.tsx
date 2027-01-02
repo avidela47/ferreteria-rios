@@ -6,7 +6,7 @@ interface Props {
   nombreMes: string
 }
 
-// Referencia del mes pasado, visible hasta la primera venta del mes nuevo
+// Referencia del mes pasado, visible todo el mes
 export default function CierreMesAnterior({ mes, nombreMes }: Props) {
   const neto = mes.ganancia - mes.gastosFijos
   const filas = [
