@@ -56,12 +56,14 @@ export default function Sidebar({ nombreUsuario, rol, abierto = false }: Sidebar
       id="menu-lateral"
       className={`app-sidebar w-64 bg-white h-screen flex flex-col overflow-hidden border-r border-slate-100 print:hidden${abierto ? ' open' : ''}`}
     >
-      <div className="px-5 py-5 flex justify-center shrink-0">
+      <div className="px-3 py-2 shrink-0">
         <Image
-          src="/logo.png"
+          src="/logo-menu.png"
           alt="Ferreteria Rios"
-          width={88}
-          height={88}
+          width={994}
+          height={520}
+          sizes="232px"
+          className="w-full h-auto"
           priority
         />
       </div>
