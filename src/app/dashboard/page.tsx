@@ -126,7 +126,9 @@ export default async function DashboardPage() {
         </div>
         <div className="space-y-5 min-w-0">
           <PuntoEquilibrioCard
-            equilibrio={data.equilibrio}
+            puntoEquilibrio={data.puntoEquilibrio ?? null}
+            gastosFijos={data.gastosRecurrentesMes ?? 0}
+            margenBrutoPromedio={data.margenBrutoPromedio ?? 0}
             ventasMes={data.ventasMes}
             gananciaMes={data.gananciaMes}
           />
@@ -139,7 +141,7 @@ export default async function DashboardPage() {
           <VentasChart
             data={data.progresoMes ?? []}
             diasDelMes={diasDelMes}
-            puntoEquilibrio={data.equilibrio.puntoEquilibrio}
+            puntoEquilibrio={data.puntoEquilibrio}
           />
         </div>
         <div className="lg:col-span-2 min-w-0">

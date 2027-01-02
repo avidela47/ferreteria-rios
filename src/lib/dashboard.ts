@@ -34,18 +34,3 @@ export function promedioMismoDia(porDia: Map<string, { total: number }>, hoyISO:
   if (totales.length === 0) return null
   return totales.reduce((a, b) => a + b, 0) / totales.length
 }
-
-export interface Equilibrio {
-  /** 0 si no hay gastos fijos cargados; null si hay gastos pero todavía ninguna ganancia para calcularlo */
-  puntoEquilibrio: number | null
-  gastosFijos: number
-  margen: number
-}
-
-/** Punto de equilibrio del mes (gastos fijos / margen), solo con lo cargado este mes: no se estima nada */
-export function calcularEquilibrio(mes: { ventas: number; ganancia: number; gastosFijos: number }): Equilibrio {
-  const margen = mes.ventas > 0 && mes.ganancia > 0 ? mes.ganancia / mes.ventas : 0
-  const gastosFijos = Math.max(mes.gastosFijos, 0)
-  const puntoEquilibrio = gastosFijos === 0 ? 0 : margen > 0 ? gastosFijos / margen : null
-  return { puntoEquilibrio, gastosFijos, margen }
-}
