@@ -46,19 +46,18 @@ export default function ParaAtender({ sinStock, stockBajo, fiados, impuestosVenc
       nivel: fiados.total > 0 ? 'atencion' : 'ok',
     },
   ]
-  if (esAdmin) {
-    avisos.push({
-      href: '/dashboard/impuestos',
-      icono: FileWarning,
-      titulo: impuestosVencidos > 0
-        ? `${impuestosVencidos} ${impuestosVencidos === 1 ? 'impuesto vencido' : 'impuestos vencidos'}`
-        : proximoImpuesto ? `${proximoImpuesto.tipo} por pagar` : 'Impuestos al día',
-      detalle: impuestosVencidos > 0
-        ? 'sin marcar como pagado'
-        : proximoImpuesto ? `${formatPesoEntero(proximoImpuesto.monto)}, vence el ${formatFecha(proximoImpuesto.vencimiento)}` : 'ninguno pendiente cargado',
-      nivel: impuestosVencidos > 0 ? 'urgente' : proximoImpuesto ? 'atencion' : 'ok',
-    })
-  }
+  avisos.push({
+    // El módulo Impuestos es de admin: al vendedor lo lleva al detalle de esta misma pantalla
+    href: esAdmin ? '/dashboard/impuestos' : '#impuestos',
+    icono: FileWarning,
+    titulo: impuestosVencidos > 0
+      ? `${impuestosVencidos} ${impuestosVencidos === 1 ? 'impuesto vencido' : 'impuestos vencidos'}`
+      : proximoImpuesto ? `${proximoImpuesto.tipo} por pagar` : 'Impuestos al día',
+    detalle: impuestosVencidos > 0
+      ? 'sin marcar como pagado'
+      : proximoImpuesto ? `${formatPesoEntero(proximoImpuesto.monto)}, vence el ${formatFecha(proximoImpuesto.vencimiento)}` : 'ninguno pendiente cargado',
+    nivel: impuestosVencidos > 0 ? 'urgente' : proximoImpuesto ? 'atencion' : 'ok',
+  })
 
   return (
     <section aria-label="Para atender" className="grid grid-cols-1 md:grid-flow-col md:auto-cols-fr gap-4">

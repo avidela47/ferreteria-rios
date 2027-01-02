@@ -11,7 +11,7 @@ interface Props {
 
 export default function ImpuestosPendientes({ impuestos, hoy }: Props) {
   return (
-    <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
+    <div id="impuestos" className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="bg-red-50 text-red-600 p-1.5 rounded-xl">
