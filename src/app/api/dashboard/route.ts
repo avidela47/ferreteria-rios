@@ -9,7 +9,7 @@ import Fiado from '@/models/Fiado'
 import StockAdjustment from '@/models/StockAdjustment'
 import { MOTIVOS_SIN_PERDIDA } from '@/lib/bajas'
 import { diasDelPeriodo, hoyArgISO, moverPeriodo, rangoPeriodo } from '@/lib/periodos'
-import { promedioMismoDia, serieUltimosDias } from '@/lib/dashboard'
+import { calcularEquilibrio, promedioMismoDia, serieUltimosDias } from '@/lib/dashboard'
 import '@/models/Category'
 import '@/models/Supplier'
 
@@ -166,8 +166,6 @@ export async function GET() {
     const totalImpuestosPagadosMes = impuestosPagadosMes[0]?.total ?? 0
     const totalFijosMes = totalGastosRecurrentesMes + totalImpuestosPagadosMes
     const gananciaMesActual = ventasMes[0]?.ganancia ?? 0
-    const margenBrutoPromedio = totalVentasMes > 0 ? gananciaMesActual / totalVentasMes : 0
-    const puntoEquilibrio = margenBrutoPromedio > 0 ? totalFijosMes / margenBrutoPromedio : null
 
     // "Gastos del mes" tiene que incluir los impuestos pagados (viven en otra colección, TaxRecord),
     // sino queda un número menor a "Gastos fijos" del gráfico, que sí los suma. Con esto es siempre >=.
@@ -313,6 +311,11 @@ export async function GET() {
       ventasMismaAltura: totalVentasMesAnterior,
     }
 
+    const equilibrio = calcularEquilibrio(
+      { ventas: totalVentasMes, ganancia: gananciaMesActual, gastosFijos: totalFijosMes },
+      mesAnterior
+    )
+
     const stockDeVendidos = await Product.find({ _id: { $in: masVendidosRaw.map((m) => m._id) }, activo: true })
       .select('cantidad stockMinimo unidad')
       .lean()
@@ -350,9 +353,7 @@ export async function GET() {
         tendenciaVentasMes,
         gastosMes: gastosMesConImpuestos,
         tendenciaGastosMes: tendenciaGastosMesFinal,
-        gastosRecurrentesMes: totalFijosMes,
-        margenBrutoPromedio,
-        puntoEquilibrio,
+        equilibrio,
         stockBajo,
         stockBajoTotal,
         sinStockTotal,

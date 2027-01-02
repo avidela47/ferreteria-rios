@@ -121,19 +121,17 @@ export default async function DashboardPage() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-        <CajaCard />
         <div className="space-y-5 min-w-0">
-          {data.puntoEquilibrio != null ? (
-            <PuntoEquilibrioCard
-              puntoEquilibrio={data.puntoEquilibrio}
-              ventasMes={data.ventasMes}
-              gananciaMes={data.gananciaMes}
-              gastosFijos={data.gastosRecurrentesMes ?? 0}
-              margenBrutoPromedio={data.margenBrutoPromedio ?? 0}
-            />
-          ) : (
-            <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />
-          )}
+          <CajaCard />
+          {data.ventasMes === 0 && <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />}
+        </div>
+        <div className="space-y-5 min-w-0">
+          <PuntoEquilibrioCard
+            equilibrio={data.equilibrio}
+            ventasMes={data.ventasMes}
+            gananciaMes={data.gananciaMes}
+            mesPasado={mesPasado}
+          />
           <ImpuestosPendientes impuestos={data.impuestosPendientes} hoy={data.fecha} />
         </div>
       </div>
@@ -141,7 +139,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
         {hayProgreso && (
           <div className="lg:col-span-3 min-w-0">
-            <VentasChart data={data.progresoMes ?? []} puntoEquilibrio={data.puntoEquilibrio} />
+            <VentasChart data={data.progresoMes ?? []} puntoEquilibrio={data.equilibrio?.puntoEquilibrio} />
           </div>
         )}
         <div className={`min-w-0 ${hayProgreso ? 'lg:col-span-2' : 'lg:col-span-5'}`}>

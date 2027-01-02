@@ -1,11 +1,11 @@
+import type { Equilibrio } from '@/lib/dashboard'
 import { formatPeso } from '@/lib/utils'
 
 interface Props {
-  puntoEquilibrio: number
+  equilibrio: Equilibrio | null
   ventasMes: number
   gananciaMes: number
-  gastosFijos: number
-  margenBrutoPromedio: number
+  mesPasado: string
 }
 
 /**
@@ -17,7 +17,23 @@ interface Props {
  * El punto de equilibrio ya es gastos fijos + costo de mercadería de esas ventas
  * (PE = fijos / margen, y PE - fijos = costo), así que no se suma nada dos veces.
  */
-export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananciaMes, gastosFijos, margenBrutoPromedio }: Props) {
+export default function PuntoEquilibrioCard({ equilibrio, ventasMes, gananciaMes, mesPasado }: Props) {
+  if (!equilibrio) {
+    return (
+      <div className="bg-white rounded-3xl shadow-sm p-5">
+        <h3 className="text-sm font-bold text-blue-500">Punto de equilibrio del mes</h3>
+        <p className="text-sm text-slate-500 mt-2">
+          Para calcularlo hacen falta ventas y gastos fijos. Cargá los fijos en Gastos, marcados como recurrentes.
+        </p>
+      </div>
+    )
+  }
+
+  const { puntoEquilibrio, gastosFijos, margen, margenEstimado, fijosEstimados } = equilibrio
+  const estimados = [
+    ...(fijosEstimados ? ['los gastos fijos'] : []),
+    ...(margenEstimado ? ['el margen'] : []),
+  ].join(' y ')
   const pe = Math.max(puntoEquilibrio, 0)
   const fijos = Math.min(Math.max(gastosFijos, 0), pe)
   const costoMercaderia = pe - fijos
@@ -53,13 +69,19 @@ export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananc
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-bold text-blue-500">Punto de equilibrio del mes</h3>
         <span className="text-xs text-slate-500 bg-slate-50 px-2.5 py-1 rounded-full font-medium">
-          Margen bruto promedio: {(margenBrutoPromedio * 100).toFixed(1)}%
+          Margen bruto promedio: {(margen * 100).toFixed(1)}%
         </span>
       </div>
       <p className="text-2xl font-bold text-blue-500">{formatPeso(pe)}</p>
       <p className="text-xs text-slate-500 mt-1">
         Necesitás facturar esto para cubrir tus gastos fijos ({formatPeso(gastosFijos)}) y el costo de la mercadería ({formatPeso(costoMercaderia)}) este mes
       </p>
+
+      {estimados && (
+        <p className="text-xs text-marca bg-marca-claro rounded-xl px-3 py-2 mt-2">
+          Estimado con {estimados} de {mesPasado}, hasta tener los de este mes.
+        </p>
+      )}
 
       {/* Barra por tramos: el fondo claro muestra cada tramo, el color fuerte lo que ya se cubrió */}
       <div className="mt-3 relative h-4 bg-slate-100 rounded-full overflow-hidden flex">

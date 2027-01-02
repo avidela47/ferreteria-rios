@@ -6,7 +6,7 @@ interface Props {
   nombreMes: string
 }
 
-// Ocupa el lugar del punto de equilibrio mientras el mes nuevo no tiene ventas para calcularlo
+// Referencia del mes pasado, visible hasta la primera venta del mes nuevo
 export default function CierreMesAnterior({ mes, nombreMes }: Props) {
   const neto = mes.ganancia - mes.gastosFijos
   const filas = [
@@ -18,9 +18,6 @@ export default function CierreMesAnterior({ mes, nombreMes }: Props) {
   return (
     <div className="bg-white rounded-3xl shadow-sm p-5">
       <h2 className="font-bold text-blue-500">Así cerró {nombreMes}</h2>
-      <p className="text-xs text-slate-500 mt-1">
-        El punto de equilibrio de este mes aparece acá con la primera venta.
-      </p>
 
       {mes.ventas > 0 ? (
         <>
@@ -40,7 +37,7 @@ export default function CierreMesAnterior({ mes, nombreMes }: Props) {
           </dl>
           {mes.puntoEquilibrio !== null && (
             <p className="mt-4 bg-marca-claro text-marca text-sm rounded-2xl px-4 py-3">
-              Necesitabas vender {formatPesoEntero(mes.puntoEquilibrio)} para quedar a mano. Tomalo como referencia para arrancar.
+              Necesitabas vender {formatPesoEntero(mes.puntoEquilibrio)} para quedar a mano.
             </p>
           )}
         </>

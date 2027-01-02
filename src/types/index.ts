@@ -1,3 +1,5 @@
+import type { Equilibrio } from '@/lib/dashboard'
+
 // ── AUTH ──────────────────────────────────────────────────────────────────
 export type UserRole = 'admin' | 'vendedor'
 
@@ -200,10 +202,8 @@ export interface IDashboard {
   tendenciaVentasMes?: number | null
   /** % de variación de gastos del mes vs. mes anterior. null si no hay dato del mes anterior */
   tendenciaGastosMes?: number | null
-  /** Punto de equilibrio del mes en curso, null si no se puede calcular (sin ventas todavía) */
-  puntoEquilibrio?: number | null
-  margenBrutoPromedio?: number
-  gastosRecurrentesMes?: number
+  /** Punto de equilibrio del mes, completado con el mes anterior si faltan datos. null si no hay con qué calcularlo */
+  equilibrio: Equilibrio | null
   bajasMesCantidad?: number
   bajasMesTotal?: number
   bajasMesRegistros?: number
