@@ -1,17 +1,22 @@
+import Link from 'next/link'
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { IDashboard } from '@/types'
 import { GET } from '@/app/api/dashboard/route'
-import StatsCard from '@/components/dashboard/StatsCard'
+import { formatPesoEntero } from '@/lib/utils'
+import { moverPeriodo, nombreDia, rangoPeriodo } from '@/lib/periodos'
+import VentasHoyPanel from '@/components/dashboard/VentasHoyPanel'
+import Indicador from '@/components/dashboard/Indicador'
+import ParaAtender from '@/components/dashboard/ParaAtender'
+import CajaCard from '@/components/dashboard/CajaCard'
+import PuntoEquilibrioCard from '@/components/dashboard/PuntoEquilibrioCard'
+import CierreMesAnterior from '@/components/dashboard/CierreMesAnterior'
+import VentasChart from '@/components/dashboard/VentasChart'
+import MasVendidos from '@/components/dashboard/MasVendidos'
 import StockBajoTable from '@/components/dashboard/StockBajoTable'
 import UltimasVentas from '@/components/dashboard/UltimasVentas'
-import ImpuestosPendientes from '@/components/dashboard/ImpuestosPendientes'
-import { formatPeso } from '@/lib/utils'
 import BajasStockCard from '@/components/dashboard/BajasStockCard'
-import CajaCard from '@/components/dashboard/CajaCard'
-import VentasChart from '@/components/dashboard/VentasChart'
-import CategoriasChart from '@/components/dashboard/CategoriasChart'
-import PuntoEquilibrioCard from '@/components/dashboard/PuntoEquilibrioCard'
+import ImpuestosPendientes from '@/components/dashboard/ImpuestosPendientes'
 
 async function getDashboard(): Promise<IDashboard | null> {
   try {
@@ -24,36 +29,8 @@ async function getDashboard(): Promise<IDashboard | null> {
   }
 }
 
-function IconoVentas() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 1.876-4.79 2.202-7.403.038-.302-.196-.567-.5-.567H5.106M7.5 14.25L5.106 5.272M6 18.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
-    </svg>
-  )
-}
-
-function IconoGanancia() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.306a11.95 11.95 0 015.814-5.518l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
-    </svg>
-  )
-}
-
-function IconoCalendario() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-    </svg>
-  )
-}
-
-function IconoGastos() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3M3.75 6h16.5a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-9a1.5 1.5 0 011.5-1.5z" />
-    </svg>
-  )
+function nombreMes(fechaISO: string): string {
+  return rangoPeriodo('mes', fechaISO).etiqueta.split(' ')[0].toLowerCase()
 }
 
 export default async function DashboardPage() {
@@ -61,57 +38,129 @@ export default async function DashboardPage() {
   if (!session) redirect('/login')
 
   const data = await getDashboard()
+  const esAdmin = session.user?.rol === 'admin'
 
-  return (
-    <div className="p-6 space-y-6 min-h-screen">
-      <div>
-        <h1 className="text-2xl font-bold text-blue-500">Hola, {session.user?.nombre} 👋</h1>
-        <p className="text-slate-500 text-sm mt-1">Resumen general del negocio</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard titulo="Ventas hoy" valor={formatPeso(data?.ventasHoy ?? 0)} subtitulo={`${data?.cantidadVentasHoy ?? 0} transacciones`} color="blue" icon={<IconoVentas />} />
-        <StatsCard titulo="Ganancia hoy" valor={formatPeso(data?.gananciaHoy ?? 0)} subtitulo="margen bruto" color="green" icon={<IconoGanancia />} />
-        <StatsCard titulo="Ventas del mes" valor={formatPeso(data?.ventasMes ?? 0)} subtitulo={`Ganancia: ${formatPeso(data?.gananciaMes ?? 0)}`} color="orange" icon={<IconoCalendario />} tendencia={data?.tendenciaVentasMes} />
-        <StatsCard titulo="Gastos del mes" valor={formatPeso(data?.gastosMes ?? 0)} subtitulo="gastos e impuestos (no incluye compras de mercadería)" color="red" icon={<IconoGastos />} tendencia={data?.tendenciaGastosMes} invertirColorTendencia />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {data?.puntoEquilibrio != null && (
-          <PuntoEquilibrioCard
-            puntoEquilibrio={data.puntoEquilibrio}
-            ventasMes={data?.ventasMes ?? 0}
-            gananciaMes={data?.gananciaMes ?? 0}
-            gastosFijos={data?.gastosRecurrentesMes ?? 0}
-            margenBrutoPromedio={data?.margenBrutoPromedio ?? 0}
-          />
-        )}
+  if (!data) {
+    return (
+      <div className="p-4 sm:p-6 space-y-5">
+        <h1 className="text-2xl font-bold text-blue-500">Hola, {session.user?.nombre}</h1>
+        <p role="alert" className="bg-red-50 text-red-700 rounded-2xl px-4 py-3 text-sm">
+          No se pudieron cargar los números del negocio. Recargá la página en un momento.
+        </p>
         <CajaCard />
       </div>
+    )
+  }
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 min-w-0">
-          <VentasChart data={data?.progresoMes ?? []} puntoEquilibrio={data?.puntoEquilibrio} />
-        </div>
-        <div className="min-w-0">
-          <CategoriasChart data={data?.productosPorCategoria ?? []} />
-        </div>
-      </div>
+  const mesPasado = nombreMes(moverPeriodo('mes', data.fecha, -1))
+  const diaDelMes = Number(data.fecha.slice(8))
+  // Con un solo día no hay línea que dibujar
+  const hayProgreso = data.ventasMes > 0 && diaDelMes > 1
+  // Sin nada cargado todavía, "-100%" no dice nada: se muestra solo cuando hay con qué comparar
+  const tendenciaVentas = data.ventasMes > 0 ? data.tendenciaVentasMes : null
+  const tendenciaGastos = data.gastosMes > 0 ? data.tendenciaGastosMes : null
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <StockBajoTable productos={data?.stockBajo ?? []} />
-        <div className="space-y-6">
-          <UltimasVentas ventas={data?.ultimasVentas ?? []} />
-          <BajasStockCard
-            cantidad={data?.bajasMesCantidad ?? 0}
-            total={data?.bajasMesTotal ?? 0}
-            registros={data?.bajasMesRegistros ?? 0}
-            ultimas={data?.ultimasBajas ?? []}
+  return (
+    <div className="p-4 sm:p-6 space-y-5 min-h-screen">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-blue-500">Hola, {session.user?.nombre}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">
+            {nombreDia(data.fecha)} {diaDelMes} de {nombreMes(data.fecha)}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/dashboard/ventas-dia" className="bg-white text-blue-500 hover:bg-slate-50 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-colors">
+            Ventas del día
+          </Link>
+          <Link href="/dashboard/ventas" className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            Ir a vender
+          </Link>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <div className="xl:col-span-3 min-w-0">
+          <VentasHoyPanel
+            hoy={data.fecha}
+            ventasHoy={data.ventasHoy}
+            gananciaHoy={data.gananciaHoy}
+            cantidad={data.cantidadVentasHoy}
+            promedioDia={data.promedioDiaHabitual}
+            dias={data.ventasPorDia}
+          />
+        </div>
+        <div className="xl:col-span-2 min-w-0 grid grid-cols-2 gap-4">
+          <Indicador titulo="Ventas de la semana" valor={formatPesoEntero(data.ventasSemana)} detalle={`${formatPesoEntero(data.ventasSemanaPasada)} la pasada (sáb a vie)`} />
+          <Indicador
+            titulo="Ventas del mes"
+            valor={formatPesoEntero(data.ventasMes)}
+            tendencia={tendenciaVentas}
+            detalle={data.mesAnterior.ventasMismaAltura > 0
+              ? `${formatPesoEntero(data.mesAnterior.ventasMismaAltura)} en ${mesPasado} a esta altura`
+              : `sin ventas en ${mesPasado} a esta altura`}
+          />
+          <Indicador titulo="Ganancia del mes" valor={formatPesoEntero(data.gananciaMes)} detalle="antes de gastos e impuestos" />
+          <Indicador
+            titulo="Gastos del mes"
+            valor={formatPesoEntero(data.gastosMes)}
+            tendencia={tendenciaGastos}
+            subirEsMalo
+            detalle="con impuestos, sin mercadería"
           />
         </div>
       </div>
 
-      <ImpuestosPendientes impuestos={data?.impuestosPendientes ?? []} />
+      <ParaAtender
+        sinStock={data.sinStockTotal}
+        stockBajo={data.stockBajoTotal}
+        fiados={data.fiadosPendientes}
+        impuestosVencidos={data.impuestosVencidos}
+        proximoImpuesto={data.impuestosPendientes[0]}
+        esAdmin={esAdmin}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <CajaCard />
+        <div className="space-y-5 min-w-0">
+          {data.puntoEquilibrio != null ? (
+            <PuntoEquilibrioCard
+              puntoEquilibrio={data.puntoEquilibrio}
+              ventasMes={data.ventasMes}
+              gananciaMes={data.gananciaMes}
+              gastosFijos={data.gastosRecurrentesMes ?? 0}
+              margenBrutoPromedio={data.margenBrutoPromedio ?? 0}
+            />
+          ) : (
+            <CierreMesAnterior mes={data.mesAnterior} nombreMes={mesPasado} />
+          )}
+          <ImpuestosPendientes impuestos={data.impuestosPendientes} hoy={data.fecha} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        {hayProgreso && (
+          <div className="lg:col-span-3 min-w-0">
+            <VentasChart data={data.progresoMes ?? []} puntoEquilibrio={data.puntoEquilibrio} />
+          </div>
+        )}
+        <div className={`min-w-0 ${hayProgreso ? 'lg:col-span-2' : 'lg:col-span-5'}`}>
+          <MasVendidos productos={data.masVendidos} ancho={!hayProgreso} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <StockBajoTable productos={data.stockBajo} total={data.stockBajoTotal} />
+        <div className="space-y-5">
+          <UltimasVentas ventas={data.ultimasVentas} />
+          <BajasStockCard
+            cantidad={data.bajasMesCantidad ?? 0}
+            total={data.bajasMesTotal ?? 0}
+            registros={data.bajasMesRegistros ?? 0}
+            ultimas={data.ultimasBajas ?? []}
+          />
+        </div>
+      </div>
     </div>
   )
 }

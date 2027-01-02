@@ -4,19 +4,11 @@ import type { CSSProperties } from 'react'
 // Si cambia la marca, actualizar ACÁ y en la sección @theme de src/app/globals.css.
 export const COLORES = {
   naranja: '#FF6B00',
+  azul: '#00309D',
   navy: '#102A43',
   navyOscuro: '#06111B',
   gris: '#9AA6B4',
 }
-
-export const PALETA_CATEGORIAS = [
-  COLORES.naranja,
-  COLORES.navy,
-  '#FFA96B',
-  '#748392',
-  '#1C8A4B',
-  '#C9D1DB',
-]
 
 export const TOOLTIP_STYLE: CSSProperties = {
   borderRadius: 14,

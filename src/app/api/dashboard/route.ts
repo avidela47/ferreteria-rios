@@ -5,8 +5,11 @@ import Sale from '@/models/Sale'
 import Product from '@/models/Product'
 import Expense from '@/models/Expense'
 import TaxRecord from '@/models/TaxRecord'
+import Fiado from '@/models/Fiado'
 import StockAdjustment from '@/models/StockAdjustment'
 import { MOTIVOS_SIN_PERDIDA } from '@/lib/bajas'
+import { diasDelPeriodo, hoyArgISO, moverPeriodo, rangoPeriodo } from '@/lib/periodos'
+import { promedioMismoDia, serieUltimosDias } from '@/lib/dashboard'
 import '@/models/Category'
 import '@/models/Supplier'
 
@@ -28,14 +31,10 @@ export async function GET() {
       3, 0, 0
     ))
 
-    const inicioSemana = new Date(ahoraArg)
-    inicioSemana.setUTCDate(ahoraArg.getUTCDate() - ahoraArg.getUTCDay())
-    const inicioSemanaFinal = new Date(Date.UTC(
-      inicioSemana.getUTCFullYear(),
-      inicioSemana.getUTCMonth(),
-      inicioSemana.getUTCDate(),
-      3, 0, 0
-    ))
+    // Semana del negocio: de sábado a viernes, igual que en Reportes
+    const hoyISO = hoyArgISO()
+    const semana = rangoPeriodo('semana', hoyISO)
+    const DIA_MS = 24 * 60 * 60 * 1000
 
     const inicioMes = new Date(Date.UTC(
       ahoraArg.getUTCFullYear(),
@@ -74,7 +73,7 @@ export async function GET() {
     ])
 
     const ventasSemana = await Sale.aggregate([
-      { $match: { estado: 'completada', createdAt: { $gte: inicioSemanaFinal } } },
+      { $match: { estado: 'completada', createdAt: { $gte: semana.desde } } },
       { $group: { _id: null, total: { $sum: '$total' } } },
     ])
 
@@ -128,16 +127,17 @@ export async function GET() {
       $expr: { $lte: ['$cantidad', '$stockMinimo'] },
     })
       .populate('categoria', 'nombre')
-      .limit(10)
+      .sort({ cantidad: 1, nombre: 1 })
+      .limit(8)
 
     const ultimasVentas = await Sale.find({ estado: 'completada' })
       .populate('vendedor', 'nombre')
       .sort({ createdAt: -1 })
       .limit(5)
 
+    // Incluye los vencidos sin pagar, que van primero
     const impuestosPendientes = await TaxRecord.find({
       pagado: false,
-      vencimiento: { $gte: ahora },
     })
       .sort({ vencimiento: 1 })
       .limit(5)
@@ -240,27 +240,103 @@ export async function GET() {
       })
     }
 
-    // --- NUEVO: productos activos por categoría, para el donut ---
-    const productosConCategoria = await Product.find({ activo: true })
-      .select('categoria')
-      .populate('categoria', 'nombre')
+    // --- Datos que no dependen del mes en curso, para que el 1° el panel no arranque vacío ---
+    const filtroStockBajo = { activo: true, $expr: { $lte: ['$cantidad', '$stockMinimo'] } }
+    const [
+      ventasRecientesRaw,
+      ventasMesAnteriorCompleto,
+      fijosMesAnterior,
+      stockBajoTotal,
+      sinStockTotal,
+      fiadosRaw,
+      impuestosVencidos,
+      masVendidosRaw,
+    ] = await Promise.all([
+      Sale.aggregate([
+        { $match: { estado: 'completada', createdAt: { $gte: new Date(inicioDia.getTime() - 28 * DIA_MS) } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '-03:00' } },
+            total: { $sum: '$total' },
+            ganancia: { $sum: '$ganancia' },
+          },
+        },
+      ]),
+      Sale.aggregate([
+        { $match: { estado: 'completada', createdAt: { $gte: inicioMesAnterior, $lt: finMesAnterior } } },
+        { $group: { _id: null, total: { $sum: '$total' }, ganancia: { $sum: '$ganancia' } } },
+      ]),
+      Expense.aggregate([
+        { $match: { activo: true, recurrente: true, fecha: { $gte: inicioMesAnterior, $lt: finMesAnterior } } },
+        { $group: { _id: null, total: { $sum: '$monto' } } },
+      ]),
+      Product.countDocuments(filtroStockBajo),
+      Product.countDocuments({ ...filtroStockBajo, cantidad: { $lte: 0 } }),
+      Fiado.find({ estado: 'pendiente' }).select('cliente total createdAt').sort({ createdAt: 1 }).lean(),
+      // El vencimiento se guarda como fecha a medianoche UTC: el que vence hoy todavía no está vencido
+      TaxRecord.countDocuments({ pagado: false, vencimiento: { $lt: new Date(hoyISO) } }),
+      Sale.aggregate([
+        { $match: { estado: 'completada', createdAt: { $gte: new Date(inicioDia.getTime() - 29 * DIA_MS) } } },
+        { $unwind: '$items' },
+        {
+          $group: {
+            _id: '$items.producto',
+            nombre: { $last: '$items.nombre' },
+            vendidos: { $sum: '$items.cantidad' },
+            total: { $sum: '$items.subtotal' },
+          },
+        },
+        { $sort: { total: -1, _id: 1 } },
+        { $limit: 6 },
+      ]),
+    ])
+
+    const ventasPorFecha = new Map<string, { total: number; ganancia: number }>(
+      ventasRecientesRaw.map((v) => [v._id, { total: v.total, ganancia: v.ganancia }])
+    )
+    const ventasPorDia = serieUltimosDias(ventasPorFecha, hoyISO, 14)
+    const promedioDiaHabitual = promedioMismoDia(ventasPorFecha, hoyISO)
+
+    const semanaPasada = rangoPeriodo('semana', moverPeriodo('semana', hoyISO, -1))
+    const ventasSemanaPasada = diasDelPeriodo(semanaPasada)
+      .reduce((acc, dia) => acc + (ventasPorFecha.get(dia)?.total ?? 0), 0)
+
+    const ventasAnt = ventasMesAnteriorCompleto[0]?.total ?? 0
+    const gananciaAnt = ventasMesAnteriorCompleto[0]?.ganancia ?? 0
+    const fijosAnt = (fijosMesAnterior[0]?.total ?? 0) + totalImpuestosPagadosMesAnterior
+    const mesAnterior = {
+      ventas: ventasAnt,
+      ganancia: gananciaAnt,
+      gastosFijos: fijosAnt,
+      puntoEquilibrio: gananciaAnt > 0 ? fijosAnt / (gananciaAnt / ventasAnt) : null,
+      /** Lo vendido el mes pasado hasta esta misma altura del mes */
+      ventasMismaAltura: totalVentasMesAnterior,
+    }
+
+    const stockDeVendidos = await Product.find({ _id: { $in: masVendidosRaw.map((m) => m._id) }, activo: true })
+      .select('cantidad stockMinimo unidad')
       .lean()
-
-    const conteoPorCategoria: Record<string, number> = {}
-    productosConCategoria.forEach((p) => {
-      const cat = p.categoria as unknown as { nombre?: string } | null
-      const nombre = cat?.nombre ?? 'Sin categoría'
-      conteoPorCategoria[nombre] = (conteoPorCategoria[nombre] ?? 0) + 1
+    const stockPorId = new Map(stockDeVendidos.map((p) => [String(p._id), p]))
+    const masVendidos = masVendidosRaw.map((m) => {
+      const p = stockPorId.get(String(m._id))
+      return {
+        _id: String(m._id),
+        nombre: m.nombre,
+        vendidos: Math.round(m.vendidos * 100) / 100,
+        total: m.total,
+        unidad: p?.unidad ?? '',
+        stock: p ? p.cantidad : null,
+        reponer: p ? p.cantidad <= p.stockMinimo : false,
+      }
     })
-    const categoriasOrdenadas = Object.entries(conteoPorCategoria)
-      .map(([categoria, cantidad]) => ({ categoria, cantidad }))
-      .sort((a, b) => b.cantidad - a.cantidad)
 
-    const topCategorias = categoriasOrdenadas.slice(0, 5)
-    const restoCategorias = categoriasOrdenadas.slice(5)
-    const totalResto = restoCategorias.reduce((acc, c) => acc + c.cantidad, 0)
-    const productosPorCategoria =
-      totalResto > 0 ? [...topCategorias, { categoria: 'Otros', cantidad: totalResto }] : topCategorias
+    const fiadosPendientes = {
+      total: fiadosRaw.reduce((acc, f) => acc + (f.total || 0), 0),
+      clientes: new Set(fiadosRaw.map((f) => (f.cliente || '').trim().replace(/\s+/g, ' ').toLowerCase())).size,
+      diasMasViejo: fiadosRaw.length > 0
+        ? Math.floor((ahora.getTime() - new Date(fiadosRaw[0].createdAt).getTime()) / DIA_MS)
+        : 0,
+    }
 
     return NextResponse.json({
       ok: true,
@@ -278,6 +354,8 @@ export async function GET() {
         margenBrutoPromedio,
         puntoEquilibrio,
         stockBajo,
+        stockBajoTotal,
+        sinStockTotal,
         ultimasVentas,
         impuestosPendientes,
         bajasMesCantidad: bajasMes[0]?.cantidad ?? 0,
@@ -285,7 +363,14 @@ export async function GET() {
         bajasMesRegistros: bajasMes[0]?.registros ?? 0,
         ultimasBajas,
         progresoMes,
-        productosPorCategoria,
+        fecha: hoyISO,
+        ventasPorDia,
+        ventasSemanaPasada,
+        promedioDiaHabitual,
+        mesAnterior,
+        masVendidos,
+        fiadosPendientes,
+        impuestosVencidos,
       },
     })
   } catch (error) {

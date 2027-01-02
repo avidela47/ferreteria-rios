@@ -286,7 +286,7 @@ export default function CajaCard() {
             </div>
             <h2 className="font-bold text-blue-500">Caja cerrada</h2>
           </div>
-          <p className="text-xs text-slate-400 mb-3">
+          <p className="text-xs text-slate-500 mb-3">
             {montoSugerido !== null
               ? 'Sugerido: ' + formatPeso(montoSugerido) + ' (lo que quedó al cerrar la última caja). Podés editarlo.'
               : 'Ingresá el efectivo inicial para abrir la caja de hoy'}
@@ -329,15 +329,16 @@ export default function CajaCard() {
 
   return (
     <>
-      <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5 border-2 border-emerald-400">
+      <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className="bg-emerald-50 text-emerald-600 p-1.5 rounded-xl">
               <Wallet size={16} />
             </div>
-            <h2 className="font-bold text-blue-500">Caja abierta</h2>
+            <h2 className="font-bold text-blue-500">Caja</h2>
+            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Abierta</span>
           </div>
-          <span className="text-xs text-slate-400">Inició: {caja.usuarioApertura}</span>
+          <span className="text-xs text-slate-500">Abrió: {caja.usuarioApertura}</span>
         </div>
 
         {caja.deOtroDia && (
@@ -346,18 +347,21 @@ export default function CajaCard() {
           </p>
         )}
 
+        <p className="text-xs text-slate-500">Efectivo que tiene que haber en la caja</p>
+        <p className="text-3xl font-bold text-blue-500 tracking-tight mb-4">{formatPeso(caja.efectivoEsperado)}</p>
+
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <p className="text-xs text-slate-400">Caja inicial</p>
+            <p className="text-xs text-slate-500">Caja inicial</p>
             <p className="text-base font-bold text-blue-500">{formatPeso(caja.montoInicial)}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-400">Ventas efectivo hoy</p>
+            <p className="text-xs text-slate-500">Ventas efectivo hoy</p>
             <p className="text-base font-bold text-blue-500">{formatPeso(caja.efectivoVentas)}</p>
           </div>
           {(caja.egresosTotal ?? 0) > 0 && (
             <div className="col-span-2">
-              <p className="text-xs text-slate-400">Salidas de caja</p>
+              <p className="text-xs text-slate-500">Salidas de caja</p>
               <p className="text-base font-bold text-red-500">− {formatPeso(caja.egresosTotal ?? 0)}</p>
               <ul className="mt-1 space-y-0.5">
                 {(caja.egresos ?? []).map(function (e, i) {
@@ -370,13 +374,9 @@ export default function CajaCard() {
               </ul>
             </div>
           )}
-          <div>
-            <p className="text-xs text-slate-400">Efectivo esperado en caja</p>
-            <p className="text-lg font-bold text-emerald-600">{formatPeso(caja.efectivoEsperado)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Otros medios (tarjeta/transf./posnet)</p>
-            <p className="text-lg font-bold text-blue-500">{formatPeso(caja.otrosVentas)}</p>
+          <div className="col-span-2">
+            <p className="text-xs text-slate-500">Otros medios (tarjeta/transf./posnet)</p>
+            <p className="text-base font-bold text-blue-500">{formatPeso(caja.otrosVentas)}</p>
           </div>
         </div>
 

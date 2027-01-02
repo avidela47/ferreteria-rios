@@ -210,8 +210,27 @@ export interface IDashboard {
   ultimasBajas?: IBajaStock[]
   /** Progreso acumulado del mes en curso (día 1 hasta hoy): ventas, ganancia y gastos fijos acumulados, para graficar contra el punto de equilibrio */
   progresoMes?: { dia: number; ventasAcumuladas: number; gananciaAcumulada: number; gastosFijosAcumulados: number }[]
-  /** Cantidad de productos activos por categoría (top 5 + Otros), para el gráfico donut */
-  productosPorCategoria?: { categoria: string; cantidad: number }[]
+  /** Hoy en Argentina, 'YYYY-MM-DD' */
+  fecha: string
+  /** Ventas de los últimos 14 días, hoy incluido */
+  ventasPorDia: { fecha: string; total: number; ganancia: number }[]
+  /** Semana anterior completa, de sábado a viernes */
+  ventasSemanaPasada: number
+  /** Promedio de los últimos 4 días iguales a hoy (ej: sábados). null si no hay historial */
+  promedioDiaHabitual: number | null
+  mesAnterior: {
+    ventas: number
+    ganancia: number
+    gastosFijos: number
+    puntoEquilibrio: number | null
+    ventasMismaAltura: number
+  }
+  /** Top 6 por plata vendida en los últimos 30 días */
+  masVendidos: { _id: string; nombre: string; vendidos: number; total: number; unidad: string; stock: number | null; reponer: boolean }[]
+  stockBajoTotal: number
+  sinStockTotal: number
+  fiadosPendientes: { total: number; clientes: number; diasMasViejo: number }
+  impuestosVencidos: number
 }
 
 // ── API RESPONSES ─────────────────────────────────────────────────────────

@@ -34,17 +34,17 @@ export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananc
   if (ventasMes < fijos) {
     estado = {
       texto: `Te faltan ${formatPeso(fijos - ventasMes)} para cubrir los gastos fijos`,
-      color: 'text-orange-600',
+      color: 'text-orange-700',
     }
   } else if (ventasMes < pe) {
     estado = {
       texto: `✓ Cubriste los gastos fijos. Te faltan ${formatPeso(pe - ventasMes)} para cubrir el costo de la mercadería`,
-      color: 'text-blue-600',
+      color: 'text-marca',
     }
   } else {
     estado = {
       texto: `✓ Cubriste gastos y mercadería. Ganancia neta del mes: ${formatPeso(gananciaNeta)}`,
-      color: 'text-emerald-600',
+      color: 'text-emerald-700',
     }
   }
 
@@ -52,7 +52,7 @@ export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananc
     <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-bold text-blue-500">Punto de equilibrio del mes</h3>
-        <span className="text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full font-medium">
+        <span className="text-xs text-slate-500 bg-slate-50 px-2.5 py-1 rounded-full font-medium">
           Margen bruto promedio: {(margenBrutoPromedio * 100).toFixed(1)}%
         </span>
       </div>
@@ -62,24 +62,24 @@ export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananc
       </p>
 
       {/* Barra por tramos: el fondo claro muestra cada tramo, el color fuerte lo que ya se cubrió */}
-      <div className="mt-3 relative h-3 bg-slate-100 rounded-full overflow-hidden flex">
+      <div className="mt-3 relative h-4 bg-slate-100 rounded-full overflow-hidden flex">
         <div className="h-full bg-orange-100" style={{ width: pct(fijos) }} />
-        <div className="h-full bg-blue-100" style={{ width: pct(costoMercaderia) }} />
+        <div className="h-full bg-marca-claro" style={{ width: pct(costoMercaderia) }} />
         <div className="h-full bg-emerald-100" style={{ width: pct(escala - pe) }} />
         <div className="absolute inset-0 flex">
           <div className="h-full bg-orange-500 transition-all" style={{ width: pct(cubiertoFijos) }} />
-          <div className="h-full bg-blue-500 transition-all" style={{ width: pct(cubiertoMercaderia) }} />
+          <div className="h-full bg-marca transition-all" style={{ width: pct(cubiertoMercaderia) }} />
           <div className="h-full bg-emerald-500 transition-all" style={{ width: pct(excedente) }} />
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-500">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
         <span className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-orange-500" />
           Gastos {formatPeso(cubiertoFijos)} / {formatPeso(fijos)}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-blue-500" />
+          <span className="w-2 h-2 rounded-full bg-marca" />
           Mercadería {formatPeso(cubiertoMercaderia)} / {formatPeso(costoMercaderia)}
         </span>
         {excedente > 0 && (
@@ -91,7 +91,7 @@ export default function PuntoEquilibrioCard({ puntoEquilibrio, ventasMes, gananc
       </div>
 
       <p className={`text-xs font-medium mt-2 ${estado.color}`}>{estado.texto}</p>
-      <p className="text-xs text-slate-400 mt-0.5">
+      <p className="text-xs text-slate-500 mt-0.5">
         Facturaste {formatPeso(ventasMes)} de {formatPeso(pe)} necesarios
       </p>
     </div>

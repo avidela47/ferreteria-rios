@@ -12,10 +12,10 @@ export default function UltimasVentas({ ventas }: Props) {
     <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="bg-blue-50 text-blue-600 p-1.5 rounded-xl">
+          <div className="bg-marca-claro text-marca p-1.5 rounded-xl">
             <ShoppingCart size={16} />
           </div>
-          <h2 className="font-bold text-blue-500">Ultimas ventas</h2>
+          <h2 className="font-bold text-blue-500">Últimas ventas</h2>
         </div>
         <Link href="/dashboard/ventas" className="text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline cursor-pointer">
           Ver todo
@@ -25,26 +25,17 @@ export default function UltimasVentas({ ventas }: Props) {
       {ventas.length === 0 ? (
         <p className="text-sm text-slate-400 text-center py-6">No hay ventas registradas</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-slate-400 border-b border-slate-100">
-              <th className="pb-2 font-semibold">N°</th>
-              <th className="pb-2 font-semibold">Cliente</th>
-              <th className="pb-2 font-semibold">Fecha</th>
-              <th className="pb-2 font-semibold text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ventas.map((v) => (
-              <tr key={v._id} className="border-b border-slate-50 last:border-0">
-                <td className="py-2 text-slate-500">#{v.numero}</td>
-                <td className="py-2 text-slate-700">{v.cliente}</td>
-                <td className="py-2 text-slate-400 text-xs">{formatFechaHora(v.createdAt)}</td>
-                <td className="py-2 text-right font-semibold text-blue-500">{formatPeso(v.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="divide-y divide-slate-100">
+          {ventas.map((v) => (
+            <li key={v._id} className="flex items-center gap-4 py-2.5 text-sm">
+              <span className="flex-1 min-w-0">
+                <span className="block text-slate-700">{v.cliente}</span>
+                <span className="block text-xs text-slate-500">#{v.numero} · {formatFechaHora(v.createdAt)}</span>
+              </span>
+              <span className="shrink-0 font-semibold text-blue-500 tabular-nums">{formatPeso(v.total)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

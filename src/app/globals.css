@@ -17,6 +17,10 @@
   --color-orange-900: #662B00;
   --color-orange-950: #3D1A00;
 
+  /* Azul del logo (#00309D) */
+  --color-marca: #00309D;
+  --color-marca-claro: #E8EEFB;
+
   /* Navy de marca (#102A43) - pisa la rampa blue de Tailwind */
   --color-blue-50: #E2E5E8;
   --color-blue-100: #CAD0D6;

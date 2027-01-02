@@ -5,9 +5,11 @@ import { FileWarning } from 'lucide-react'
 
 interface Props {
   impuestos: ITaxRecord[]
+  /** Hoy en Argentina, 'YYYY-MM-DD' */
+  hoy: string
 }
 
-export default function ImpuestosPendientes({ impuestos }: Props) {
+export default function ImpuestosPendientes({ impuestos, hoy }: Props) {
   return (
     <div className="bg-white rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-200 p-5">
       <div className="flex items-center justify-between mb-4">
@@ -25,28 +27,22 @@ export default function ImpuestosPendientes({ impuestos }: Props) {
       {impuestos.length === 0 ? (
         <p className="text-sm text-slate-400 text-center py-6">No hay impuestos pendientes</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-slate-400 border-b border-slate-100">
-              <th className="pb-2 font-semibold">Tipo</th>
-              <th className="pb-2 font-semibold">Periodo</th>
-              <th className="pb-2 font-semibold">Vencimiento</th>
-              <th className="pb-2 font-semibold text-right">Monto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {impuestos.map((imp) => (
-              <tr key={imp._id} className="border-b border-slate-50 last:border-0">
-                <td className="py-2">
-                  <span className="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full font-semibold">{imp.tipo}</span>
-                </td>
-                <td className="py-2 text-slate-700">{imp.periodo}</td>
-                <td className="py-2 text-slate-400 text-xs">{formatFecha(imp.vencimiento)}</td>
-                <td className="py-2 text-right font-semibold text-blue-500">{formatPeso(imp.monto)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="divide-y divide-slate-100">
+          {impuestos.map((imp) => {
+            const vencido = new Date(imp.vencimiento).toISOString().slice(0, 10) < hoy
+            return (
+              <li key={imp._id} className="flex items-center gap-4 py-2.5 text-sm">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-slate-700 first-letter:uppercase">{imp.tipo} {imp.periodo}</span>
+                  <span className={`block text-xs ${vencido ? 'font-semibold text-red-700' : 'text-slate-500'}`}>
+                    {vencido ? 'Venció el' : 'Vence el'} {formatFecha(imp.vencimiento)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold text-blue-500 tabular-nums">{formatPeso(imp.monto)}</span>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </div>
   )
